@@ -1,2 +1,8 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CookingApp.Application/CookingApp.Application.csproj" />
+    <Project Path="src/CookingApp.Core/CookingApp.Core.csproj" />
+    <Project Path="src/CookingApp.Functions/CookingApp.Functions.csproj" />
+    <Project Path="src/CookingApp.Infrastructure/CookingApp.Infrastructure.csproj" />
+  </Folder>
 </Solution>

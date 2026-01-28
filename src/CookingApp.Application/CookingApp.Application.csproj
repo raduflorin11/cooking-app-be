@@ -4,6 +4,16 @@
     <ProjectReference Include="..\CookingApp.Core\CookingApp.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Abstraction\Authentication\" />
+    <Folder Include="Abstraction\Messaging\" />
+    <Folder Include="Abstraction\Behaviours\" />
+    <Folder Include="Mapping\" />
+    <Folder Include="Common\" />
+    <Folder Include="Users\Login\" />
+    <Folder Include="Users\Register\" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

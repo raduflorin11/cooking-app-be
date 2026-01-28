@@ -5,13 +5,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Abstraction\Authentication\" />
-    <Folder Include="Abstraction\Messaging\" />
-    <Folder Include="Abstraction\Behaviours\" />
+    <Folder Include="Abstractions\Messaging\" />
     <Folder Include="Mapping\" />
     <Folder Include="Common\" />
     <Folder Include="Users\Login\" />
     <Folder Include="Users\Register\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MediatR" Version="14.0.0" />
   </ItemGroup>
 
   <PropertyGroup>

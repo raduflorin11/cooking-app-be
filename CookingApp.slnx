@@ -6,7 +6,9 @@
     <Project Path="src/CookingApp.Infrastructure/CookingApp.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/CookingApp.Application.Tests/CookingApp.Application.Tests.csproj" Id="566b7d09-49a2-4d18-93a6-c02f880b2154" />
+    <Project Path="tests/CookingApp.Application.Tests/CookingApp.Application.Tests.csproj" Id="566b7d09-49a2-4d18-93a6-c02f880b2154">
+      <Build Solution="Debug|*" Project="false" />
+    </Project>
     <Project Path="tests/CookingApp.Core.Tests/CookingApp.Core.Tests.csproj" Id="974c60e9-bd86-4fd0-9794-e3854c2f557a" />
   </Folder>
 </Solution>

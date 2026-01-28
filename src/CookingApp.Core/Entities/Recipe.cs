@@ -14,6 +14,7 @@ public sealed class Recipe
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
-    // Navigation Properties
+    // Navigation Properties 
     public List<Ingredient> Ingredients { get; set; } = new();
+    public User? CreatedByUser { get; set; } 
 }

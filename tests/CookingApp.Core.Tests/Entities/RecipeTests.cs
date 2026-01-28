@@ -42,4 +42,32 @@ public class RecipeTests
         Assert.Single(recipe.Ingredients);
         Assert.Same(ingredient, recipe.Ingredients[0]);
     }
+
+    [Fact]
+    public void Recipe_CanAccess_UserProperty()
+    {
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Username = "testuser"
+        };
+
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Title = "Test Recipe",
+            Description = "This is a test recipe.",
+            Instructions = new List<string> { "Step 1", "Step 2" },
+            PreparationTime = TimeSpan.FromMinutes(15),
+            CookingTime = TimeSpan.FromMinutes(30),
+            Servings = 4,
+            CreatedByUserId = user.Id,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            CreatedByUser = user
+        };
+
+        Assert.NotNull(recipe.CreatedByUser);
+        Assert.Equal("testuser", recipe.CreatedByUser.Username);
+    }
 }

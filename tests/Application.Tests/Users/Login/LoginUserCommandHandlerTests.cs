@@ -1,14 +1,9 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
 using Application.Users.Login;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Moq;
-using SharedKernel;
-using Xunit;
 
 namespace Application.Tests.Users.Login;
 
@@ -42,7 +37,7 @@ public class LoginUserCommandHandlerTests
         var result = await handler.Handle(new LoginUserCommand("no@one.com", "p"), CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal("User.NotFound", result.Error.Code);
+        Assert.Equal("User.NotFoundByEmail", result.Error.Code);
     }
 
     [Fact]
@@ -69,7 +64,7 @@ public class LoginUserCommandHandlerTests
             var result = await handler.Handle(new LoginUserCommand(user.Email, "bad"), CancellationToken.None);
 
             Assert.True(result.IsFailure);
-            Assert.Equal("User.NotFound", result.Error.Code);
+            Assert.Equal("User.NotFoundByEmail", result.Error.Code);
         }
     }
 

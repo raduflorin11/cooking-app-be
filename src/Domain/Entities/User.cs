@@ -10,5 +10,5 @@ public sealed class User
     public DateTime UpdatedAt { get; set; }
 
     // Navigation property for related recipes
-    public List<Recipe> Recipes { get; set; } = new();
+    public List<Recipe> Recipes { get; set; } = [];
 }

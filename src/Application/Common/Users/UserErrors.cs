@@ -17,6 +17,6 @@ public static class UserErrors
         description: "The provided email is already in use by another user.");
 
     public static readonly Error NotFoundByEmail = Error.NotFound(
-        code: "User.NotFound",
+        code: "User.NotFoundByEmail",
         description: "User with the provided email was not found.");
 }

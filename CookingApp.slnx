@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/docs/">
+    <File Path="docs/ARCHITECTURE.md" />
+    <File Path="docs/INFRASTRUCTURE_LAYER.md" />
+    <File Path="docs/QUICK_START.md" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Application/Application.csproj">
       <Build Solution="Debug|*" Project="false" />
@@ -21,6 +26,8 @@
       <Build Solution="Debug|*" Project="false" />
     </Project>
     <Project Path="tests/Domain.Tests/Domain.Tests.csproj" Id="974c60e9-bd86-4fd0-9794-e3854c2f557a" />
-    <Project Path="tests/Infrastructure.Tests/Infrastructure.Tests.csproj" />
+    <Project Path="tests/Infrastructure.Tests/Infrastructure.Tests.csproj">
+      <Build Solution="Debug|*" Project="false" />
+    </Project>
   </Folder>
 </Solution>

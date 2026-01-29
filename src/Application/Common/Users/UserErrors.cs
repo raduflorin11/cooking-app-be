@@ -1,6 +1,6 @@
 ﻿using SharedKernel;
 
-namespace Application.Common;
+namespace Application.Common.Users;
 
 public static class UserErrors
 {
@@ -8,6 +8,9 @@ public static class UserErrors
         Error.NotFound(
             code: "User.NotFound",
             description: $"User with ID '{userId}' was not found.");
+    public static Error Unauthorized() => Error.Failure(
+    "Users.Unauthorized",
+    "You are not authorized to perform this action.");
 
     public static readonly Error EmailNotUnique = Error.Conflict(
         code: "User.EmailNotUnique",

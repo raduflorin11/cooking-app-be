@@ -21,5 +21,6 @@
       <Build Solution="Debug|*" Project="false" />
     </Project>
     <Project Path="tests/Domain.Tests/Domain.Tests.csproj" Id="974c60e9-bd86-4fd0-9794-e3854c2f557a" />
+    <Project Path="tests/Infrastructure.Tests/Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

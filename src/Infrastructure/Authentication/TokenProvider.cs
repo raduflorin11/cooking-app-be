@@ -1,5 +1,4 @@
-﻿
-using Application.Abstractions.Authentication;
+﻿using Application.Abstractions.Authentication;
 using Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;

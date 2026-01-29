@@ -480,3 +480,16 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local migration helper scripts - DO NOT COMMIT
+create-migration.ps1
+update-database.ps1
+generate-test-token.ps1
+
+# Sensitive configuration files - DO NOT COMMIT
+appsettings.Production.json
+appsettings.Production.*.json
+local.settings.json
+
+# Debug endpoint - DO NOT use in production
+src\Functions\Functions\DebugFunctions.cs

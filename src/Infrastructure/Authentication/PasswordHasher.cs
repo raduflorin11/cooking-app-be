@@ -1,6 +1,4 @@
-﻿
-
-using Application.Abstractions.Authentication;
+﻿using Application.Abstractions.Authentication;
 using System.Security.Cryptography;
 
 namespace Infrastructure.Authentication;

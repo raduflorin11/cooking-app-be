@@ -1,33 +1,35 @@
 <Solution>
   <Folder Name="/docs/">
+    <File Path="docs/APPLICATION_LAYER.md" />
     <File Path="docs/ARCHITECTURE.md" />
+    <File Path="docs/DOMAIN_LAYER.md" />
     <File Path="docs/INFRASTRUCTURE_LAYER.md" />
     <File Path="docs/QUICK_START.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Application/Application.csproj">
-      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="Debug|*" Project="true" />
     </Project>
     <Project Path="src/Domain/Domain.csproj">
-      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="Debug|*" Project="true" />
     </Project>
     <Project Path="src/Functions/Functions.csproj">
-      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="Debug|*" Project="true" />
     </Project>
     <Project Path="src/Infrastructure/Infrastructure.csproj">
-      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="Debug|*" Project="true" />
     </Project>
     <Project Path="src/SharedKernel/SharedKernel.csproj" Id="c146bd6f-d82f-4c4d-8f73-1fbe93f6bbc8">
-      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="Debug|*" Project="true" />
     </Project>
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Application.Tests/Application.Tests.csproj">
-      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="Debug|*" Project="true" />
     </Project>
     <Project Path="tests/Domain.Tests/Domain.Tests.csproj" Id="974c60e9-bd86-4fd0-9794-e3854c2f557a" />
     <Project Path="tests/Infrastructure.Tests/Infrastructure.Tests.csproj">
-      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="Debug|*" Project="true" />
     </Project>
   </Folder>
 </Solution>

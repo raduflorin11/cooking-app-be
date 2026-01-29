@@ -1,9 +1,11 @@
 using Application.Abstractions.Data;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Infrastructure.Database;
 
+[ExcludeFromCodeCoverage]
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options), IApplicationDbContext
 {

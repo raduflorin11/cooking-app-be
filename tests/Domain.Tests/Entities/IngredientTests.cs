@@ -1,6 +1,6 @@
 ﻿using Domain.Entities;
 
-namespace CookingApp.Core.Tests.Entities;
+namespace Domain.Tests.Entities;
 
 public class IngredientTests
 {

@@ -20,14 +20,17 @@ dotnet test
 ./update-database.ps1
 ```
 
-### 4. Verify Everything Works
+### 4. Run the Application
 ```bash
-# Should show: Build succeeded
-dotnet build
-
-# Should show: Test summary: total: 32, failed: 0, succeeded: 32
-dotnet test tests/Infrastructure.Tests/Infrastructure.Tests.csproj
+cd src/Functions
+func start
 ```
+
+Or press **F5** in Visual Studio with Functions project as startup.
+
+### 5. Access the API
+- **Swagger UI:** http://localhost:7071/api/swagger/ui
+- **Scalar UI:** http://localhost:7071/api/scalar
 
 ✅ **Done!** Your environment is ready.
 
@@ -37,31 +40,46 @@ dotnet test tests/Infrastructure.Tests/Infrastructure.Tests.csproj
 
 | File | Purpose |
 |------|---------|
+| `src/Functions/Program.cs` | Host & middleware configuration |
+| `src/Functions/local.settings.json` | JWT config & connection strings |
 | `src/Infrastructure/DependencyInjection.cs` | Service registration |
-| `src/Infrastructure/Database/ApplicationDbContext.cs` | Database context |
-| `src/Functions/local.settings.json` | Local JWT config & mock token |
-| `appsettings.Development.json` | Dev environment settings |
-| `.gitignore` | Git ignore rules |
+| `src/Application/DependencyInjection.cs` | CQRS handler registration |
+| `docs/FUNCTIONS_LAYER.md` | API layer documentation |
 
 ---
 
-## 🔑 Local Testing
+## 🔑 Testing the API
 
-### Use Mock Token
+### 1. Register a User
+```bash
+curl -X POST http://localhost:7071/api/users/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@test.com","username":"testuser","password":"Test123!"}'
 ```
-From local.settings.json, copy the "MockToken" value
 
-Add to API requests:
-Authorization: Bearer <MockToken>
+### 2. Login to Get Token
+```bash
+curl -X POST http://localhost:7071/api/users/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@test.com","password":"Test123!"}'
 ```
 
-### Add to Postman
-1. Open Postman
-2. Create request
-3. Go to "Authorization" tab
-4. Select "Bearer Token"
-5. Paste MockToken value
-6. Send request
+### 3. Use Token for Protected Endpoints
+```bash
+curl -X GET http://localhost:7071/api/users/{userId} \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
+```
+
+---
+
+## 🧪 Using Swagger UI
+
+1. Navigate to `http://localhost:7071/api/swagger/ui`
+2. Call **POST /api/users/login** with credentials
+3. Copy the JWT token from response (without quotes)
+4. Click **Authorize** button (🔒)
+5. Paste the token and click **Authorize**
+6. Call protected endpoints (GetById, CreateRecipe)
 
 ---
 
@@ -74,6 +92,9 @@ dotnet build
 # Run tests
 dotnet test
 
+# Run Functions locally
+cd src/Functions && func start
+
 # Create migration
 ./create-migration.ps1 "MigrationName"
 
@@ -81,8 +102,7 @@ dotnet test
 ./update-database.ps1
 
 # Clean build
-dotnet clean
-dotnet build
+dotnet clean && dotnet build
 ```
 
 ---
@@ -92,12 +112,28 @@ dotnet build
 ```
 src/
 ├── Domain/          # Entities (User, Recipe, Ingredient)
-├── Application/     # Use cases & abstractions
-├── Infrastructure/  # Database, Auth, EF Core (✅ COMPLETE)
-├── SharedKernel/    # Shared interfaces
-└── Functions/       # API endpoints (future)
+├── Application/     # CQRS handlers, validators, behaviours
+├── Infrastructure/  # Database, Auth, EF Core
+├── SharedKernel/    # Result pattern, Error types
+└── Functions/       # Azure Functions API ✅
 
 tests/
+├── Domain.Tests/
+├── Application.Tests/
+└── Infrastructure.Tests/
+```
+
+---
+
+## 🔒 Password Requirements
+
+- Minimum 6 characters
+- At least one uppercase letter
+- At least one lowercase letter
+- At least one digit
+- At least one special character
+
+**Example:** `SecurePassword123!`
 └── Infrastructure.Tests/  # 32 unit tests (✅ PASSING)
 ```
 

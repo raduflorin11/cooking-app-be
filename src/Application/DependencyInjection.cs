@@ -13,19 +13,14 @@ public static class DependencyInjection
             .AddClasses(classes => classes.AssignableTo(typeof(IQueryHandler<,>)), publicOnly: false)
                 .AsImplementedInterfaces()
                 .WithScopedLifetime()
-            .AddClasses(classes => classes.AssignableTo(typeof(ICommandHandler<>)), publicOnly: false)
-                .AsImplementedInterfaces()
-                .WithScopedLifetime()
             .AddClasses(classes => classes.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false)
                 .AsImplementedInterfaces()
                 .WithScopedLifetime());
 
         services.Decorate(typeof(ICommandHandler<,>), typeof(ValidationBehaviour.CommandHandler<,>));
-        services.Decorate(typeof(ICommandHandler<>), typeof(ValidationBehaviour.CommandBaseHandler<>));
 
         services.Decorate(typeof(IQueryHandler<,>), typeof(LoggingBehaviour.QueryHandler<,>));
         services.Decorate(typeof(ICommandHandler<,>), typeof(LoggingBehaviour.CommandHandler<,>));
-        services.Decorate(typeof(ICommandHandler<>), typeof(LoggingBehaviour.CommandBaseHandler<>));
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
 

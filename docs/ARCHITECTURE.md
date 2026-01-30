@@ -7,7 +7,7 @@
 - [Project Structure](#project-structure)
 - [Technology Stack](#technology-stack)
 - [Getting Started](#getting-started)
-- [Configuration](#configuration)
+- [API Endpoints](#api-endpoints)
 - [Authentication & Security](#authentication--security)
 - [Database Setup](#database-setup)
 - [Testing](#testing)
@@ -17,17 +17,19 @@
 
 ## 🎯 Overview
 
-**Cooking App Backend** is a clean architecture-based .NET 10 application for managing recipes, ingredients, and user authentication. The project follows SOLID principles and implements proper separation of concerns across multiple layers.
+**Cooking App Backend** is a clean architecture-based .NET 10 Azure Functions application for managing recipes, ingredients, and user authentication. The project follows SOLID principles and implements proper separation of concerns across multiple layers.
 
 **Key Features:**
-- User authentication with JWT tokens
-- Recipe management with ingredients
-- Secure password hashing (PBKDF2-SHA512)
-- Comprehensive unit test coverage
-- LocalDB for local development
-- Clean architecture pattern
+- ✅ Azure Functions Isolated Worker (HTTP-triggered)
+- ✅ User authentication with JWT tokens
+- ✅ Recipe management with ingredients
+- ✅ Secure password hashing (PBKDF2-SHA512)
+- ✅ OpenAPI/Swagger documentation
+- ✅ JWT authentication middleware
+- ✅ Comprehensive unit test coverage
+- ✅ Clean architecture pattern
 
-**Status:** Infrastructure layer complete and fully tested ✅
+**Status:** Phase One Complete ✅
 
 ---
 
@@ -36,25 +38,36 @@
 ### Layered Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                     API Layer                           │
-│             (Azure Functions - Future)                  │
-└─────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                    Functions Layer                          │
+│           (Azure Functions, Middleware, OpenAPI)            │
+└─────────────────────────────────────────────────────────────┘
                            ↓
-┌─────────────────────────────────────────────────────────┐
-│                  Application Layer                      │
-│        (Use Cases, Commands, Queries)                   │
-└─────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                  Application Layer                          │
+│    (Commands, Queries, Handlers, Validators, Behaviours)    │
+└─────────────────────────────────────────────────────────────┘
                            ↓
-┌─────────────────────────────────────────────────────────┐
-│                  Domain Layer                           │
-│        (Entities, Business Logic, Abstractions)         │
-└─────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                  Domain Layer                               │
+│           (Entities, Business Logic)                        │
+└─────────────────────────────────────────────────────────────┘
                            ↓
-┌─────────────────────────────────────────────────────────┐
-│               Infrastructure Layer                      │
-│   (Database, Authentication, External Services)        │
-└─────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│               Infrastructure Layer                          │
+│   (Database, Authentication, External Services)             │
+└─────────────────────────────────────────────────────────────┘
+                           ↓
+┌─────────────────────────────────────────────────────────────┐
+│                  SharedKernel                               │
+│       (Result pattern, Error types, Interfaces)             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Middleware Pipeline (Functions Layer)
+
+```
+Request → JwtAuthentication → RequestContextLogging → ExceptionHandling → Function
 ```
 
 ### SOLID Principles Applied
@@ -72,32 +85,98 @@
 ```
 cooking-app-be/
 ├── src/
-│   ├── Domain/                          # Core business logic
-│   │   ├── Entities/
-│   │   │   ├── User.cs
-│   │   │   ├── Recipe.cs
-│   │   │   └── Ingredient.cs
-│   │   └── Domain.csproj
+│   ├── Domain/                          # Core business entities
+│   │   └── Entities/
+│   │       ├── User.cs
+│   │       ├── Recipe.cs
+│   │       └── Ingredient.cs
 │   │
-│   ├── Application/                     # Application logic (CQRS-ready)
+│   ├── Application/                     # Business logic (CQRS)
 │   │   ├── Abstractions/
 │   │   │   ├── Authentication/
-│   │   │   │   ├── IPasswordHasher.cs
-│   │   │   │   ├── ITokenProvider.cs
-│   │   │   │   └── IUserContext.cs
-│   │   │   └── Data/
-│   │   │       └── IApplicationDbContext.cs
-│   │   └── Application.csproj
+│   │   │   ├── Data/
+│   │   │   ├── Messaging/              # ICommand, IQuery handlers
+│   │   │   └── Behaviours/             # Validation, Logging
+│   │   ├── Users/
+│   │   │   ├── Register/
+│   │   │   ├── Login/
+│   │   │   └── GetById/
+│   │   ├── Recipes/
+│   │   │   └── Create/
+│   │   └── Common/
 │   │
 │   ├── Infrastructure/                  # External services & database
 │   │   ├── Authentication/
-│   │   │   ├── PasswordHasher.cs        # PBKDF2-SHA512 hashing
-│   │   │   ├── TokenProvider.cs         # JWT token generation
-│   │   │   ├── UserContext.cs           # Current user extraction
-│   │   │   └── ClaimsPrincipalExtensions.cs
-│   │   ├── Time/
-│   │   │   └── DateTimeProvider.cs      # UTC time abstraction
+│   │   │   ├── PasswordHasher.cs
+│   │   │   ├── TokenProvider.cs
+│   │   │   └── UserContext.cs
 │   │   ├── Database/
+│   │   │   └── ApplicationDbContext.cs
+│   │   └── Configurations/
+│   │
+│   ├── Functions/                       # Azure Functions API
+│   │   ├── Endpoints/
+│   │   │   ├── Users/
+│   │   │   │   ├── Register.cs
+│   │   │   │   ├── Login.cs
+│   │   │   │   └── GetById.cs
+│   │   │   └── Recipes/
+│   │   │       └── CreateRecipe.cs
+│   │   ├── Middleware/
+│   │   │   ├── JwtAuthenticationMiddleware.cs
+│   │   │   ├── RequestContextLoggingMiddleware.cs
+│   │   │   └── ExceptionHandlingMiddleware.cs
+│   │   └── Infrastructure/
+│   │       ├── CustomResults.cs
+│   │       └── OpenApiConfigurationOptions.cs
+│   │
+│   └── SharedKernel/
+│       ├── Result.cs
+│       ├── Error.cs
+│       └── IDateTimeProvider.cs
+│
+├── tests/
+│   ├── Domain.Tests/
+│   ├── Application.Tests/
+│   └── Infrastructure.Tests/
+│
+├── docs/
+│   ├── ARCHITECTURE.md                  # This file
+│   ├── FUNCTIONS_LAYER.md               # API layer details
+│   ├── APPLICATION_LAYER.md             # Business logic details
+│   ├── DOMAIN_LAYER.md                  # Entity details
+│   ├── INFRASTRUCTURE_LAYER.md          # Database & auth details
+│   └── QUICK_START.md                   # Getting started guide
+│
+└── local.settings.json
+```
+
+---
+
+## 🔌 API Endpoints
+
+### Users
+
+| Method | Route | Auth | Description |
+|--------|-------|------|-------------|
+| POST | `/api/users/register` | ❌ | Register a new user |
+| POST | `/api/users/login` | ❌ | Login and get JWT token |
+| GET | `/api/users/{id}` | ✅ | Get user by ID |
+
+### Recipes
+
+| Method | Route | Auth | Description |
+|--------|-------|------|-------------|
+| POST | `/api/recipes` | ✅ | Create a new recipe |
+
+### Documentation
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| GET | `/api/swagger/ui` | Swagger UI |
+| GET | `/api/scalar` | Scalar UI (alternative) |
+
+---
 │   │   │   ├── ApplicationDbContext.cs
 │   │   │   ├── Migrations/
 │   │   │   └── Factories/

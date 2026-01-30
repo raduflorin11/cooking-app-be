@@ -1,17 +1,32 @@
 using Application;
+using Functions.Extensions;
+using Functions.Infrastructure;
 using Infrastructure;
-using Microsoft.Azure.Functions.Worker.Extensions.OpenApi.Extensions;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Text.Json;
 
 var host = new HostBuilder()
     .ConfigureFunctionsWebApplication(worker =>
     {
-        worker.UseNewtonsoftJson();
+        worker.UseJwtAuthentication();
+        worker.UseRequestContextLogging();
+        worker.UseExceptionHandler();
     })
     .ConfigureServices((context, services) =>
     {
         services.AddApplication();
         services.AddInfrastructure(context.Configuration);
+
+        services.Configure<JsonOptions>(options =>
+        {
+            options.SerializerOptions.PropertyNameCaseInsensitive = true;
+            options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        });
+
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddProblemDetails();
     })
     .Build();
 

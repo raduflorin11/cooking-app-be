@@ -1,72 +1,148 @@
 # 🍳 Cooking App Backend
 
-A clean architecture-based .NET 10 application for managing recipes, ingredients, and user authentication.
+A clean architecture-based .NET 10 Azure Functions API for managing recipes, ingredients, and user authentication.
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)]()
-[![Tests](https://img.shields.io/badge/tests-32%2F32%20passing-brightgreen)]()
-[![Code Coverage](https://img.shields.io/badge/coverage-infrastructure%20100%25-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-101%20passing-brightgreen)]()
 [![.NET Version](https://img.shields.io/badge/.NET-10-blue)]()
+[![Azure Functions](https://img.shields.io/badge/Azure%20Functions-Isolated%20Worker-blue)]()
 [![License](https://img.shields.io/badge/license-MIT-green)]()
-
----
-
-## 📚 Documentation
-
-Start here based on your needs:
-
-| Document | Purpose |
-|----------|---------|
-| **[QUICK_START.md](QUICK_START.md)** | ⚡ 5-minute setup guide |
-| **[ARCHITECTURE.md](ARCHITECTURE.md)** | 🏗️ Complete architecture overview |
-| **[INFRASTRUCTURE_LAYER.md](INFRASTRUCTURE_LAYER.md)** | 🔐 Infrastructure layer deep dive |
 
 ---
 
 ## ✨ Features
 
-### ✅ Complete
-- **Infrastructure Layer** - Database, authentication, DI
-  - ✅ Password hashing (PBKDF2-SHA512)
-  - ✅ JWT token generation
-  - ✅ User context extraction
-  - ✅ Entity Framework Core with migrations
-  - ✅ 32 unit tests (all passing)
-
-### 📋 Planned
-- **Application Layer** - Use cases, commands, queries
-- **API Endpoints** - Azure Functions REST API
-- **Integration Tests** - End-to-end testing
-- **Docker** - Container support
-- **CI/CD** - GitHub Actions pipeline
+- ✅ **Azure Functions Isolated Worker** - Serverless HTTP API
+- ✅ **JWT Authentication** - Secure token-based auth with custom middleware
+- ✅ **User Management** - Register, login, and profile retrieval
+- ✅ **Recipe Management** - Create recipes with ingredients
+- ✅ **Clean Architecture** - Domain, Application, Infrastructure, Functions layers
+- ✅ **CQRS Pattern** - Commands and Queries with handlers
+- ✅ **Validation** - FluentValidation with behaviour pipeline
+- ✅ **OpenAPI/Swagger** - Auto-generated API documentation
+- ✅ **101 Unit Tests** - Comprehensive test coverage
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - .NET 10 SDK
 - SQL Server LocalDB
-- Git
+- Azure Functions Core Tools (optional, for CLI)
 
-### Setup (5 minutes)
+### Setup
 
 ```bash
-# 1. Clone & restore
+# Clone and restore
 git clone https://github.com/raduflorin11/cooking-app-be.git
 cd cooking-app-be
 dotnet restore
 
-# 2. Build & test
+# Build and test
 dotnet build
 dotnet test
 
-# 3. Create database
+# Create database
 ./update-database.ps1
 
-# ✅ Done! Everything is ready
+# Run the API
+cd src/Functions
+func start
+# Or press F5 in Visual Studio
 ```
 
-See [QUICK_START.md](QUICK_START.md) for detailed setup instructions.
+### Access the API
+
+- **Swagger UI:** http://localhost:7071/api/swagger/ui
+- **Scalar UI:** http://localhost:7071/api/scalar
+
+---
+
+## 🔌 API Endpoints
+
+### Users
+
+| Method | Route | Auth | Description |
+|--------|-------|:----:|-------------|
+| POST | `/api/users/register` | ❌ | Register a new user |
+| POST | `/api/users/login` | ❌ | Login and get JWT token |
+| GET | `/api/users/{id}` | 🔒 | Get user by ID |
+
+### Recipes
+
+| Method | Route | Auth | Description |
+|--------|-------|:----:|-------------|
+| POST | `/api/recipes` | 🔒 | Create a new recipe |
+
+### Documentation
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| GET | `/api/swagger/ui` | Swagger UI |
+| GET | `/api/scalar` | Scalar UI (alternative) |
+| GET | `/api/openapi/v3.json` | OpenAPI specification |
+
+---
+
+## 📖 Example Usage
+
+### 1. Register a User
+
+```bash
+curl -X POST http://localhost:7071/api/users/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "chef@example.com",
+    "username": "masterchef",
+    "password": "SecurePass123!"
+  }'
+```
+
+**Response:** `"f80eccbb-44fb-4fa5-b934-ae948a843480"` (User ID)
+
+### 2. Login
+
+```bash
+curl -X POST http://localhost:7071/api/users/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "chef@example.com",
+    "password": "SecurePass123!"
+  }'
+```
+
+**Response:** `"eyJhbGciOiJIUzI1NiIs..."` (JWT Token)
+
+### 3. Create a Recipe (Authenticated)
+
+```bash
+curl -X POST http://localhost:7071/api/recipes \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..." \
+  -d '{
+    "title": "Chocolate Cake",
+    "description": "Delicious homemade chocolate cake",
+    "instructions": [
+      "Preheat oven to 350°F",
+      "Mix dry ingredients",
+      "Add wet ingredients",
+      "Bake for 30 minutes"
+    ],
+    "preparationTime": "00:20:00",
+    "cookingTime": "00:30:00",
+    "servings": 8,
+    "ingredients": [
+      {"name": "Flour", "quantity": 200, "unit": "grams"},
+      {"name": "Sugar", "quantity": 150, "unit": "grams"},
+      {"name": "Cocoa Powder", "quantity": 50, "unit": "grams"},
+      {"name": "Eggs", "quantity": 3, "unit": "pieces"}
+    ]
+  }'
+```
+
+**Response:** `"a1b2c3d4-e5f6-7890-abcd-ef1234567890"` (Recipe ID)
 
 ---
 
@@ -75,28 +151,49 @@ See [QUICK_START.md](QUICK_START.md) for detailed setup instructions.
 ### Layered Clean Architecture
 
 ```
-┌─────────────────────────────────────────┐
-│          API Layer (Azure Functions)    │
-├─────────────────────────────────────────┤
-│         Application Layer (CQRS)        │
-├─────────────────────────────────────────┤
-│    Domain Layer (Business Logic)        │
-├─────────────────────────────────────────┤
-│   Infrastructure Layer (Database, Auth) │
-└─────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                    Functions Layer                          │
+│        (Azure Functions, Middleware, OpenAPI)               │
+├─────────────────────────────────────────────────────────────┤
+│                  Application Layer                          │
+│     (Commands, Queries, Handlers, Validators)               │
+├─────────────────────────────────────────────────────────────┤
+│                  Domain Layer                               │
+│              (Entities, Business Logic)                     │
+├─────────────────────────────────────────────────────────────┤
+│               Infrastructure Layer                          │
+│        (Database, Authentication, EF Core)                  │
+├─────────────────────────────────────────────────────────────┤
+│                  SharedKernel                               │
+│          (Result Pattern, Error Types)                      │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-### Key Technologies
+### Middleware Pipeline
 
-| Layer | Technology |
-|-------|-----------|
-| **API** | Azure Functions (.NET Worker) |
-| **Application** | CQRS pattern (planned) |
-| **Domain** | C# 14 entities |
-| **Infrastructure** | EF Core 10, SQL Server, JWT |
-| **Testing** | xUnit, Moq |
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for complete architecture details.
+```
+HTTP Request
+     │
+     ▼
+┌─────────────────────────────┐
+│  JwtAuthenticationMiddleware │ ─── Validates JWT, sets HttpContext.User
+└─────────────────────────────┘
+     │
+     ▼
+┌─────────────────────────────┐
+│ RequestContextLoggingMiddleware │ ─── Adds Correlation-Id to logs
+└─────────────────────────────┘
+     │
+     ▼
+┌─────────────────────────────┐
+│  ExceptionHandlingMiddleware │ ─── Returns ProblemDetails on errors
+└─────────────────────────────┘
+     │
+     ▼
+┌─────────────────────────────┐
+│      Azure Function         │ ─── Your endpoint logic
+└─────────────────────────────┘
+```
 
 ---
 
@@ -105,258 +202,232 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for complete architecture details.
 ```
 cooking-app-be/
 ├── src/
-│   ├── Domain/              # Business entities
-│   ├── Application/         # Use cases & abstractions
-│   ├── Infrastructure/      # ✅ COMPLETE
-│   ├── SharedKernel/        # Shared interfaces
-│   └── Functions/           # API endpoints (future)
+│   ├── Domain/                  # Entities (User, Recipe, Ingredient)
+│   ├── Application/             # CQRS handlers, validators, behaviours
+│   │   ├── Users/
+│   │   │   ├── Register/
+│   │   │   ├── Login/
+│   │   │   └── GetById/
+│   │   ├── Recipes/
+│   │   │   └── Create/
+│   │   └── Abstractions/
+│   │       ├── Messaging/       # ICommand, IQuery interfaces
+│   │       └── Behaviours/      # Validation, Logging decorators
+│   ├── Infrastructure/          # EF Core, Authentication
+│   │   ├── Authentication/
+│   │   ├── Database/
+│   │   └── Configurations/
+│   ├── SharedKernel/            # Result pattern, Error types
+│   └── Functions/               # Azure Functions API
+│       ├── Endpoints/
+│       │   ├── Users/
+│       │   └── Recipes/
+│       ├── Middleware/
+│       └── Infrastructure/
 ├── tests/
 │   ├── Domain.Tests/
 │   ├── Application.Tests/
-│   └── Infrastructure.Tests/    # ✅ 32/32 passing
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── QUICK_START.md
-│   └── INFRASTRUCTURE_LAYER.md
-└── README.md
+│   ├── Infrastructure.Tests/
+│   └── Functions.Tests/
+└── docs/
+    ├── ARCHITECTURE.md
+    ├── FUNCTIONS_LAYER.md
+    ├── APPLICATION_LAYER.md
+    ├── DOMAIN_LAYER.md
+    ├── INFRASTRUCTURE_LAYER.md
+    └── QUICK_START.md
 ```
 
 ---
 
-## 🔐 Authentication & Security
+## 🔐 Security
+
+### Password Requirements
+
+- Minimum 6 characters
+- At least one uppercase letter (A-Z)
+- At least one lowercase letter (a-z)
+- At least one digit (0-9)
+- At least one special character (!@#$%^&*)
+
+### JWT Authentication
+
+| Property | Value |
+|----------|-------|
+| Algorithm | HS256 (HMAC-SHA256) |
+| Expiration | 24 hours (configurable) |
+| Claims | sub, email, iss, aud, exp, iat |
 
 ### Password Hashing
-- **Algorithm:** PBKDF2-SHA512
-- **Iterations:** 500,000 (NIST standard)
-- **Salt:** 16 bytes (random per password)
-- **Protection:** Fixed-time comparison
 
-### JWT Tokens
-- **Algorithm:** HS256 (HMAC-SHA256)
-- **Claims:** sub, email, iss, aud, exp, iat
-- **Expiration:** Configurable (24h dev, 60m prod)
-- **Storage:** Secure httpOnly cookies (recommended)
-
----
-
-## 💾 Database
-
-### Entities
-- **User** - Account information (email, username, password hash)
-- **Recipe** - Recipe details (title, description, times, servings)
-- **Ingredient** - Recipe ingredients (name, quantity, unit)
-
-### Relationships
-```
-User (1) --→ (Many) Recipe --→ (Many) Ingredient
-```
-
-### Constraints
-- Unique indexes: Email, Username
-- Foreign keys: Cascade delete
-- Validation: MaxLength on all strings
-- Data types: Guid PKs, datetime timestamps
-
-See [ARCHITECTURE.md](ARCHITECTURE.md#-database-setup) for full schema.
+| Property | Value |
+|----------|-------|
+| Algorithm | PBKDF2-SHA512 |
+| Iterations | 500,000 (NIST recommended) |
+| Salt Size | 16 bytes (random per password) |
+| Hash Size | 32 bytes |
 
 ---
 
 ## 🧪 Testing
 
-### Test Results
-```
-Infrastructure Tests: 32 passed, 0 failed ✅
-Domain Tests: Pending
-Application Tests: Pending
-```
-
-### Test Coverage
-| Module | Tests | Status |
-|--------|-------|--------|
-| PasswordHasher | 8 | ✅ All passing |
-| TokenProvider | 7 | ✅ All passing |
-| UserContext | 5 | ✅ All passing |
-| ClaimsPrincipalExtensions | 6 | ✅ All passing |
-| DateTimeProvider | 4 | ✅ All passing |
-
-### Run Tests
 ```bash
-# All tests
+# Run all tests
 dotnet test
 
-# Infrastructure only
-dotnet test tests/Infrastructure.Tests/Infrastructure.Tests.csproj
+# Run with verbosity
+dotnet test --verbosity normal
 
-# Specific test class
-dotnet test --filter "PasswordHasherTests"
+# Run specific project
+dotnet test tests/Functions.Tests
+
+# Run with coverage
+dotnet test --collect:"XPlat Code Coverage"
 ```
+
+### Test Summary
+
+| Project | Tests | Coverage |
+|---------|:-----:|:--------:|
+| Application.Tests | ~40 | Handlers, Validators |
+| Infrastructure.Tests | ~30 | Auth, Database |
+| Functions.Tests | 31 | Endpoints, Middleware |
+| **Total** | **101** | ✅ All Passing |
+
+---
+
+## ⚙️ Configuration
+
+### local.settings.json
+
+```json
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "Jwt:Secret": "your-secret-key-at-least-32-characters-long",
+    "Jwt:Issuer": "CookingAppDev",
+    "Jwt:Audience": "CookingAppDevClient",
+    "Jwt:ExpirationInMinutes": 1440
+  },
+  "ConnectionStrings": {
+    "Database": "Server=(localdb)\\mssqllocaldb;Database=CookingApp;Trusted_Connection=true;"
+  }
+}
+```
+
+---
+
+## 📚 Documentation
+
+| Document | Description |
+|----------|-------------|
+| [QUICK_START.md](docs/QUICK_START.md) | 5-minute setup guide |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Complete architecture overview |
+| [FUNCTIONS_LAYER.md](docs/FUNCTIONS_LAYER.md) | API layer and middleware details |
+| [APPLICATION_LAYER.md](docs/APPLICATION_LAYER.md) | CQRS and business logic |
+| [DOMAIN_LAYER.md](docs/DOMAIN_LAYER.md) | Entity documentation |
+| [INFRASTRUCTURE_LAYER.md](docs/INFRASTRUCTURE_LAYER.md) | Database and auth implementation |
+
+---
+
+## 🛣️ Roadmap
+
+### ✅ Phase 1 - Foundation (Complete)
+
+- [x] User registration with validation
+- [x] User login with JWT token generation
+- [x] Get user profile (authenticated)
+- [x] Create recipe with ingredients (authenticated)
+- [x] JWT authentication middleware
+- [x] Exception handling middleware
+- [x] Request logging with correlation IDs
+- [x] OpenAPI/Swagger documentation
+- [x] 101 unit tests
+
+### 📋 Phase 2 - Recipe Features (Planned)
+
+- [ ] Get recipe by ID
+- [ ] List all recipes with pagination
+- [ ] Update recipe (owner only)
+- [ ] Delete recipe (owner only)
+- [ ] Search recipes by title/ingredient
+- [ ] Recipe categories and tags
+- [ ] Get user's recipes
+
+### 📋 Phase 3 - Advanced Features (Planned)
+
+- [ ] Recipe images (Azure Blob Storage)
+- [ ] User favorites/bookmarks
+- [ ] Recipe ratings and reviews
+- [ ] Social features (follow users)
+- [ ] Meal planning
+- [ ] Shopping list generation
+- [ ] CI/CD pipeline (GitHub Actions)
+- [ ] Docker containerization
+- [ ] Azure deployment
 
 ---
 
 ## 🛠️ Development
 
-### Build
+### Common Commands
+
 ```bash
+# Build
 dotnet build
-```
 
-### Database Migrations
-```powershell
-# Create migration
-./create-migration.ps1 "FeatureName"
-
-# Apply migrations
-./update-database.ps1
-```
-
-### Code Style
-- C# 14 features
-- SOLID principles
-- Clean architecture patterns
-- Async/await for I/O
-
----
-
-## 📝 Configuration
-
-### Local Development
-```json
-{
-  "Jwt": {
-    "Secret": "dev-secret-key-...",
-    "Issuer": "CookingAppDev",
-    "Audience": "CookingAppDevClient",
-    "ExpirationInMinutes": 1440
-  },
-  "MockToken": "eyJhbGciOiJIUzI1NiIs..."
-}
-```
-
-### Production
-Use **environment variables only**:
-```bash
-JWT_SECRET=<cryptographically-strong-secret>
-JWT_ISSUER=CookingApp
-JWT_AUDIENCE=CookingAppClient
-Database__ConnectionString=<production-connection>
-```
-
----
-
-## 🚀 Deployment
-
-### Azure App Service
-```bash
-# Set secrets
-az functionapp config appsettings set \
-  --name <app-name> \
-  --resource-group <group> \
-  --settings JWT_SECRET=... JWT_ISSUER=...
-
-# Deploy
-func azure functionapp publish <app-name>
-```
-
-### Docker
-```bash
-docker build -t cooking-app-backend .
-docker run -e JWT_SECRET=... cooking-app-backend
-```
-
----
-
-## 📚 Learning Resources
-
-### Architecture
-- [Clean Architecture by Robert C. Martin](https://www.amazon.com/Clean-Code-Handbook-Software-Craftsmanship/dp/0132350882)
-- [Microsoft Clean Architecture Guide](https://docs.microsoft.com/en-us/dotnet/architecture/clean-code/)
-
-### Security
-- [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
-- [JWT.io](https://jwt.io)
-
-### .NET & EF Core
-- [.NET 10 Documentation](https://learn.microsoft.com/en-us/dotnet/)
-- [EF Core Best Practices](https://docs.microsoft.com/en-us/ef/core/)
-
----
-
-## 🔄 Development Workflow
-
-```bash
-# 1. Create feature branch
-git checkout -b feature/my-feature
-
-# 2. Make changes
-# ... edit files ...
-
-# 3. Test locally
-dotnet build
+# Test
 dotnet test
 
-# 4. Commit & push
-git add .
-git commit -m "feat: description"
-git push origin feature/my-feature
+# Run locally
+cd src/Functions && func start
 
-# 5. Create Pull Request on GitHub
+# Create migration
+dotnet ef migrations add MigrationName --project src/Infrastructure --startup-project src/Functions
+
+# Update database
+dotnet ef database update --project src/Infrastructure --startup-project src/Functions
+
+# Clean and rebuild
+dotnet clean && dotnet build
 ```
 
----
+### Using Swagger UI
 
-## 📞 Support
-
-1. Check [ARCHITECTURE.md](ARCHITECTURE.md)
-2. Review test files for examples
-3. See [INFRASTRUCTURE_LAYER.md](INFRASTRUCTURE_LAYER.md) for details
-4. Create GitHub issue with details
-
----
-
-## 📋 Checklist for New Developers
-
-- [ ] Clone repository
-- [ ] Run `dotnet restore`
-- [ ] Run `dotnet build` (should pass)
-- [ ] Run `dotnet test` (32/32 should pass)
-- [ ] Run `./update-database.ps1` (database created)
-- [ ] Review [ARCHITECTURE.md](ARCHITECTURE.md)
-- [ ] Review [INFRASTRUCTURE_LAYER.md](INFRASTRUCTURE_LAYER.md)
-- [ ] Explore test files in `tests/` folder
-- [ ] Ready to contribute! ✅
+1. Start the application
+2. Navigate to http://localhost:7071/api/swagger/ui
+3. Call `POST /api/users/login` with credentials
+4. Copy the JWT token from response
+5. Click **Authorize** button
+6. Enter the token (without quotes)
+7. Call authenticated endpoints
 
 ---
 
-## 📊 Project Status
+## 🤝 Contributing
 
-| Component | Status | Notes |
-|-----------|--------|-------|
-| **Domain Layer** | ✅ Complete | User, Recipe, Ingredient entities |
-| **Infrastructure Layer** | ✅ Complete | Auth, DB, DI - 32/32 tests passing |
-| **Application Layer** | ⏳ Pending | Ready to implement use cases |
-| **API Functions** | ⏳ Pending | Azure Functions endpoints |
-| **CI/CD** | ⏳ Pending | GitHub Actions pipeline |
-| **Docker** | ⏳ Pending | Container support |
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
 ---
 
 ## 📄 License
 
-MIT License - Feel free to use this as a template for your projects.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ---
 
-## 🎯 Next Steps
+## 👨‍💻 Author
 
-1. **Set up locally** - Follow [QUICK_START.md](QUICK_START.md)
-2. **Learn architecture** - Read [ARCHITECTURE.md](ARCHITECTURE.md)
-3. **Understand infrastructure** - Study [INFRASTRUCTURE_LAYER.md](INFRASTRUCTURE_LAYER.md)
-4. **Review tests** - Look at `tests/Infrastructure.Tests/`
-5. **Start building** - Implement Application layer features
+**Radu Florin** - [GitHub](https://github.com/raduflorin11)
 
 ---
 
-**Last Updated:** January 2025  
-**Maintained By:** [Your Name]  
-**Repository:** [GitHub Link](https://github.com/raduflorin11/cooking-app-be)
-
+<p align="center">
+  Made with ❤️ using .NET 10 and Azure Functions
+</p>

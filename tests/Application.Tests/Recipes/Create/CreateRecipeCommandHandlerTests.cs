@@ -1,5 +1,6 @@
 using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
+using Application.Common.Ingredient;
 using Application.Recipes.Create;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +45,7 @@ public class CreateRecipeCommandHandlerTests
             TimeSpan.FromMinutes(10),
             TimeSpan.FromMinutes(20),
             2,
-            new List<IngredientDto> { new("Sugar", 1, "tbsp") });
+            new List<IngredientDto> { new IngredientDto { Name = "Sugar", Quantity = 1, Unit = "tbsp" } });
 
         var result = await handler.Handle(command, CancellationToken.None);
 
@@ -82,7 +83,7 @@ public class CreateRecipeCommandHandlerTests
                 TimeSpan.FromMinutes(10),
                 TimeSpan.FromMinutes(20),
                 2,
-                new List<IngredientDto> { new("Sugar", 1, "tbsp") });
+                new List<IngredientDto> { new IngredientDto { Name = "Sugar", Quantity = 1, Unit = "tbsp" } });
 
             var result = await handler.Handle(command, CancellationToken.None);
 

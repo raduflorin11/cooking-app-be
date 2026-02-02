@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
 
 namespace Functions.Middleware;
@@ -43,7 +44,7 @@ public class JwtAuthenticationMiddleware(IConfiguration configuration, ILogger<J
                 {
                     httpContext.User = principal;
                     logger.LogInformation("[JWT] User authenticated: {UserId}", 
-                        principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
+                        principal.FindFirst(ClaimTypes.NameIdentifier)?.Value 
                         ?? principal.FindFirst("sub")?.Value);
                 }
                 else
@@ -56,7 +57,7 @@ public class JwtAuthenticationMiddleware(IConfiguration configuration, ILogger<J
         await next(context);
     }
 
-    private System.Security.Claims.ClaimsPrincipal? ValidateToken(string token)
+    private ClaimsPrincipal? ValidateToken(string token)
     {
         try
         {

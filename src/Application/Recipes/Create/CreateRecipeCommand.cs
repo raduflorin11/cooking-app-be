@@ -1,4 +1,5 @@
 ﻿using Application.Abstractions.Messaging;
+using Application.Common.Ingredient;
 
 namespace Application.Recipes.Create;
 

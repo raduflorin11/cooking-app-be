@@ -1,4 +1,5 @@
 using Application.Abstractions.Messaging;
+using Application.Common.Ingredient;
 using Application.Recipes.Create;
 using Functions.Infrastructure;
 using Microsoft.AspNetCore.Http;
@@ -12,7 +13,7 @@ using System.Net;
 
 namespace Functions.Endpoints.Recipes;
 
-public sealed class CreateRecipe(ICommandHandler<CreateRecipeCommand, Guid> handler)
+public sealed class Create(ICommandHandler<CreateRecipeCommand, Guid> handler)
 {
     public sealed record IngredientRequest(string Name, decimal Quantity, string Unit);
 
@@ -25,8 +26,8 @@ public sealed class CreateRecipe(ICommandHandler<CreateRecipeCommand, Guid> hand
         int Servings,
         List<IngredientRequest> Ingredients);
 
-    [Function(nameof(CreateRecipe))]
-    [OpenApiOperation(operationId: "CreateRecipe", tags: ["Recipes"], Summary = "Create a new recipe", Description = "Creates a new recipe for the authenticated user")]
+    [Function(nameof(Create))]
+    [OpenApiOperation(operationId: "Create", tags: ["Recipes"], Summary = "Create a new recipe", Description = "Creates a new recipe for the authenticated user")]
     [OpenApiSecurity("bearer_auth", SecuritySchemeType.Http, Scheme = OpenApiSecuritySchemeType.Bearer, BearerFormat = "JWT")]
     [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(Request), Required = true, Description = "Recipe details")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(Guid), Description = "The ID of the newly created recipe")]
@@ -52,7 +53,7 @@ public sealed class CreateRecipe(ICommandHandler<CreateRecipeCommand, Guid> hand
             CookingTime: request.CookingTime,
             Servings: request.Servings,
             Ingredients: request.Ingredients
-                .Select(i => new IngredientDto(i.Name, i.Quantity, i.Unit))
+                .Select(i => new IngredientDto { Name = i.Name, Quantity = i.Quantity, Unit = i.Unit })
                 .ToList());
 
         Result<Guid> result = await handler.Handle(command, cancellationToken);

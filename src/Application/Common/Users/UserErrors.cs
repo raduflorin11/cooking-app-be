@@ -8,7 +8,7 @@ public static class UserErrors
         Error.NotFound(
             code: "User.NotFound",
             description: $"User with ID '{userId}' was not found.");
-    public static Error Unauthorized() => Error.Failure(
+    public static Error Unauthorized() => Error.Unauthorized(
     "Users.Unauthorized",
     "You are not authorized to perform this action.");
 

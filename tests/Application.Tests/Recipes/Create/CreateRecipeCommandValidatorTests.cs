@@ -1,3 +1,4 @@
+using Application.Common.Ingredient;
 using Application.Recipes.Create;
 
 namespace Application.Tests.Recipes.Create;
@@ -16,7 +17,7 @@ public class CreateRecipeCommandValidatorTests
             TimeSpan.FromMinutes(5),
             TimeSpan.FromMinutes(10),
             2,
-            new List<IngredientDto> { new("Sugar", 1, "tbsp") });
+            new List<IngredientDto> { new IngredientDto { Name = "Sugar", Quantity = 1, Unit = "tbsp" } });
 
         var result = validator.Validate(command);
 

@@ -2,6 +2,7 @@ using Application.Abstractions.Messaging;
 using Application.Common.Users;
 using Application.Users.GetById;
 using Functions.Endpoints.Users;
+using Functions.Tests.Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -36,7 +37,7 @@ public class GetByIdTests
             .Setup(x => x.Handle(It.IsAny<GetUserByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(expectedResponse));
 
-        var httpRequest = CreateHttpRequest();
+        var httpRequest = HttpHelper.CreateRequest();
 
         // Act
         var result = await _endpoint.Run(httpRequest, userId, CancellationToken.None);
@@ -60,7 +61,7 @@ public class GetByIdTests
             .Setup(x => x.Handle(It.IsAny<GetUserByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<UserResponse>(notFoundError));
 
-        var httpRequest = CreateHttpRequest();
+        var httpRequest = HttpHelper.CreateRequest();
 
         // Act
         var result = await _endpoint.Run(httpRequest, userId, CancellationToken.None);
@@ -81,7 +82,7 @@ public class GetByIdTests
             .Setup(x => x.Handle(It.IsAny<GetUserByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<UserResponse>(unauthorizedError));
 
-        var httpRequest = CreateHttpRequest();
+        var httpRequest = HttpHelper.CreateRequest();
 
         // Act
         var result = await _endpoint.Run(httpRequest, userId, CancellationToken.None);
@@ -104,7 +105,7 @@ public class GetByIdTests
             .Callback<GetUserByIdQuery, CancellationToken>((query, _) => capturedQuery = query)
             .ReturnsAsync(Result.Success(new UserResponse { Id = userId, Email = "test@test.com", Username = "test" }));
 
-        var httpRequest = CreateHttpRequest();
+        var httpRequest = HttpHelper.CreateRequest();
 
         // Act
         await _endpoint.Run(httpRequest, userId, CancellationToken.None);
@@ -112,11 +113,5 @@ public class GetByIdTests
         // Assert
         Assert.NotNull(capturedQuery);
         Assert.Equal(userId, capturedQuery.UserId);
-    }
-
-    private static HttpRequest CreateHttpRequest()
-    {
-        var httpContext = new DefaultHttpContext();
-        return httpContext.Request;
     }
 }

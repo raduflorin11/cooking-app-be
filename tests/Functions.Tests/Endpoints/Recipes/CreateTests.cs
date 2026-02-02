@@ -10,15 +10,15 @@ using System.Text.Json;
 
 namespace Functions.Tests.Endpoints.Recipes;
 
-public class CreateRecipeTests
+public class CreateTests
 {
     private readonly Mock<ICommandHandler<CreateRecipeCommand, Guid>> _handlerMock;
-    private readonly CreateRecipe _endpoint;
+    private readonly Create _endpoint;
 
-    public CreateRecipeTests()
+    public CreateTests()
     {
         _handlerMock = new Mock<ICommandHandler<CreateRecipeCommand, Guid>>();
-        _endpoint = new CreateRecipe(_handlerMock.Object);
+        _endpoint = new Create(_handlerMock.Object);
     }
 
     [Fact]
@@ -134,14 +134,14 @@ public class CreateRecipeTests
     public async Task Run_MapsIngredientsCorrectly()
     {
         // Arrange
-        var request = new CreateRecipe.Request(
+        var request = new Create.Request(
             "Recipe",
             "Description",
             new List<string> { "Step 1" },
             TimeSpan.FromMinutes(10),
             TimeSpan.FromMinutes(20),
             2,
-            new List<CreateRecipe.IngredientRequest>
+            new List<Create.IngredientRequest>
             {
                 new("Flour", 200, "grams"),
                 new("Sugar", 100, "grams"),
@@ -172,16 +172,16 @@ public class CreateRecipeTests
         Assert.Equal("Eggs", capturedCommand.Ingredients[2].Name);
     }
 
-    private static CreateRecipe.Request CreateValidRequest()
+    private static Create.Request CreateValidRequest()
     {
-        return new CreateRecipe.Request(
+        return new Create.Request(
             "Test Recipe",
             "Test Description",
             new List<string> { "Step 1", "Step 2" },
             TimeSpan.FromMinutes(15),
             TimeSpan.FromMinutes(30),
             4,
-            new List<CreateRecipe.IngredientRequest>
+            new List<Create.IngredientRequest>
             {
                 new("Flour", 500, "grams")
             });

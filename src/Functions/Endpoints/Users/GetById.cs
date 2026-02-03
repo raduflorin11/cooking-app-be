@@ -15,7 +15,8 @@ namespace Functions.Endpoints.Users;
 
 public sealed class GetById(IQueryHandler<GetUserByIdQuery, UserResponse> handler)
 {
-    [Function(nameof(GetById))]
+    // Register this function with a unique name to avoid collisions with other functions named "GetById"
+    [Function("GetUserById")]
     [OpenApiOperation(operationId: "GetUserById", tags: ["Users"], Summary = "Get user by ID", Description = "Retrieves user details by their unique identifier. Requires authentication.")]
     [OpenApiSecurity("bearer_auth", SecuritySchemeType.Http, Scheme = OpenApiSecuritySchemeType.Bearer, BearerFormat = "JWT")]
     [OpenApiParameter(name: "id", In = ParameterLocation.Path, Required = true, Type = typeof(Guid), Description = "The unique identifier of the user")]
@@ -23,7 +24,7 @@ public sealed class GetById(IQueryHandler<GetUserByIdQuery, UserResponse> handle
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.Unauthorized, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "Unauthorized - missing or invalid token")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.NotFound, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "User not found")]
     public async Task<IActionResult> Run(
-        [HttpTrigger(AuthorizationLevel.User, "get", Route = "users/{id:guid}")]
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "users/{id:guid}")]
         HttpRequest req,
         Guid id,
         CancellationToken cancellationToken)

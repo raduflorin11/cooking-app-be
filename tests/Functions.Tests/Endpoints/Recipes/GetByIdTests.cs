@@ -1,9 +1,9 @@
 ﻿using Application.Abstractions.Messaging;
-using Application.Common.Ingredient;
 using Application.Common.Recipes;
 using Application.Recipes.GetById;
 using Functions.Endpoints.Recipes;
 using Functions.Tests.Common;
+using Functions.Tests.Common.Builders;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using SharedKernel;
@@ -26,17 +26,7 @@ public class GetByIdTests
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var response = new RecipeResponse 
-        {
-            Id = recipeId,
-            Title = "Test Recipe",
-            Description = "This is a test recipe.",
-            Instructions = new List<string> { "Step 1", "Step 2" },
-            Ingredients = new List<IngredientDto>(),
-            PreparationTime = TimeSpan.FromMinutes(15),
-            CookingTime = TimeSpan.FromMinutes(30),
-            Servings = 4
-        };
+        var response = RecipeResponseBuilder.CreateDefault();
 
         _handlerMock
             .Setup(h => h.Handle(It.Is<GetRecipeByIdQuery>(q => q.RecipeId == recipeId), It.IsAny<CancellationToken>()))

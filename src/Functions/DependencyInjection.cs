@@ -1,8 +1,10 @@
 ﻿using Functions.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Functions;
 
+[ExcludeFromCodeCoverage]
 public static class DependencyInjection
 {
     /// <summary>

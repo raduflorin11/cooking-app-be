@@ -1,41 +1,32 @@
 using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
+using Application.Tests.Common.Builders;
 using Application.Users.Login;
 using Domain.Entities;
-using Microsoft.EntityFrameworkCore;
 using Moq;
 
 namespace Application.Tests.Users.Login;
 
 public class LoginUserCommandHandlerTests
 {
-    private sealed class TestApplicationDbContext : DbContext, IApplicationDbContext
-    {
-        public TestApplicationDbContext(DbContextOptions<TestApplicationDbContext> options) : base(options) { }
-
-        public DbSet<User> Users { get; set; } = null!;
-        public DbSet<Recipe> Recipes { get; set; } = null!;
-        public DbSet<Ingredient> Ingredients { get; set; } = null!;
-
-        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => base.SaveChangesAsync(cancellationToken);
-    }
-
-    private static DbContextOptions<TestApplicationDbContext> GetOptions(string dbName) => new DbContextOptionsBuilder<TestApplicationDbContext>().UseInMemoryDatabase(dbName).Options;
+    private readonly Mock<IApplicationDbContext> _contextMock = new();
 
     [Fact]
     public async Task Handle_WhenUserDoesNotExist_ReturnsNotFoundByEmail()
     {
-        var options = GetOptions("loginnotfound");
-
-        await using var ctx = new TestApplicationDbContext(options);
+        // Arrange
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<User>());
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
 
         var passwordHasher = new Mock<IPasswordHasher>();
         var tokenProvider = new Mock<ITokenProvider>();
 
-        var handler = new LoginUserCommandHandler(ctx, passwordHasher.Object, tokenProvider.Object);
+        var handler = new LoginUserCommandHandler(_contextMock.Object, passwordHasher.Object, tokenProvider.Object);
 
+        // Act
         var result = await handler.Handle(new LoginUserCommand("no@one.com", "p"), CancellationToken.None);
 
+        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal("User.NotFoundByEmail", result.Error.Code);
     }
@@ -43,57 +34,47 @@ public class LoginUserCommandHandlerTests
     [Fact]
     public async Task Handle_WhenPasswordIncorrect_ReturnsNotFoundByEmail()
     {
-        var options = GetOptions("loginwrongpwd");
-        var user = new User { Id = Guid.NewGuid(), Email = "a@b.com", Username = "u", PasswordHash = "correct" };
+        // Arrange
+        var user = UserBuilder.CreateDefault();
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<User> { user });
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            ctx.Users.Add(user);
-            await ctx.SaveChangesAsync(CancellationToken.None);
-        }
+        var passwordHasher = new Mock<IPasswordHasher>();
+        passwordHasher.Setup(h => h.Verify(It.IsAny<string>(), It.IsAny<string>())).Returns(false);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            var passwordHasher = new Mock<IPasswordHasher>();
-            passwordHasher.Setup(h => h.Verify(It.IsAny<string>(), It.IsAny<string>())).Returns(false);
+        var tokenProvider = new Mock<ITokenProvider>();
 
-            var tokenProvider = new Mock<ITokenProvider>();
+        var handler = new LoginUserCommandHandler(_contextMock.Object, passwordHasher.Object, tokenProvider.Object);
 
-            var handler = new LoginUserCommandHandler(ctx, passwordHasher.Object, tokenProvider.Object);
+        // Act
+        var result = await handler.Handle(new LoginUserCommand(user.Email, "bad"), CancellationToken.None);
 
-            var result = await handler.Handle(new LoginUserCommand(user.Email, "bad"), CancellationToken.None);
-
-            Assert.True(result.IsFailure);
-            Assert.Equal("User.NotFoundByEmail", result.Error.Code);
-        }
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal("User.NotFoundByEmail", result.Error.Code);
     }
 
     [Fact]
     public async Task Handle_WhenPasswordCorrect_ReturnsToken()
     {
-        var options = GetOptions("loginsuccess");
-        var user = new User { Id = Guid.NewGuid(), Email = "a@b.com", Username = "u", PasswordHash = "correct" };
+        // Arrange
+        var user = UserBuilder.CreateDefault();
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<User> { user });
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            ctx.Users.Add(user);
-            await ctx.SaveChangesAsync(CancellationToken.None);
-        }
+        var passwordHasher = new Mock<IPasswordHasher>();
+        passwordHasher.Setup(h => h.Verify(It.IsAny<string>(), It.IsAny<string>())).Returns(true);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            var passwordHasher = new Mock<IPasswordHasher>();
-            passwordHasher.Setup(h => h.Verify(It.IsAny<string>(), It.IsAny<string>())).Returns(true);
+        var tokenProvider = new Mock<ITokenProvider>();
+        tokenProvider.Setup(t => t.CreateToken(It.IsAny<User>())).Returns("token123");
 
-            var tokenProvider = new Mock<ITokenProvider>();
-            tokenProvider.Setup(t => t.CreateToken(It.IsAny<User>())).Returns("token123");
+        var handler = new LoginUserCommandHandler(_contextMock.Object, passwordHasher.Object, tokenProvider.Object);
 
-            var handler = new LoginUserCommandHandler(ctx, passwordHasher.Object, tokenProvider.Object);
+        // Act
+        var result = await handler.Handle(new LoginUserCommand(user.Email, "good"), CancellationToken.None);
 
-            var result = await handler.Handle(new LoginUserCommand(user.Email, "good"), CancellationToken.None);
-
-            Assert.True(result.IsSuccess);
-            Assert.Equal("token123", result.Value);
-        }
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal("token123", result.Value);
     }
 }

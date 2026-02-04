@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Attributes;
 using Microsoft.OpenApi.Models;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Functions.Endpoints;
 
@@ -13,6 +14,8 @@ namespace Functions.Endpoints;
 /// - OpenAPI JSON: /api/openapi/{version}.json
 /// - OAuth2 Redirect: /api/oauth2-redirect.html
 /// </summary>
+
+[ExcludeFromCodeCoverage]
 public sealed class OpenApiEndpoints
 {
     [Function("GetScalarUI")]

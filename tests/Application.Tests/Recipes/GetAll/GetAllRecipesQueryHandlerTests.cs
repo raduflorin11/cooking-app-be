@@ -12,7 +12,7 @@ public class GetAllRecipesQueryHandlerTests
     [Fact]
     public async Task Handle_RecipesExist_ReturnsAllRecipes()
     {
-        // Arrage
+        // Arrange
         var recipeIdOne = Guid.NewGuid();
         var testRecipeOne = RecipeBuilder.CreateChocolateCakeRecipe(recipeIdOne);
         var testRecipeTwo = RecipeBuilder.CreateDefault();
@@ -31,7 +31,8 @@ public class GetAllRecipesQueryHandlerTests
         var result = await handler.Handle(new GetAllRecipesQuery(), CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value);
         Assert.Equal(2, result.Value.Count);
         Assert.Contains(result.Value, r => r.Id == recipeIdOne);
         Assert.Contains(result.Value, r => r.Id == testRecipeTwo.Id);
@@ -50,8 +51,8 @@ public class GetAllRecipesQueryHandlerTests
         var result = await handler.Handle(new GetAllRecipesQuery(), CancellationToken.None);
 
         // Assert
-
-        Assert.NotNull(result);
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value);
         Assert.Empty(result.Value);
     }
 }

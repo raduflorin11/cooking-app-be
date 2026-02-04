@@ -3,6 +3,7 @@ using Application.Common.Users;
 using Application.Users.GetById;
 using Functions.Endpoints.Users;
 using Functions.Tests.Common;
+using Functions.Tests.Common.Builders;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -26,13 +27,12 @@ public class GetByIdTests
     {
         // Arrange
         var userId = Guid.NewGuid();
-        var expectedResponse = new UserResponse
-        {
-            Id = userId,
-            Email = "test@test.com",
-            Username = "testuser"
-        };
-        
+        var expectedResponse = new UserResponseBuilder()
+            .WithId(userId)
+            .WithEmail("test@test.com")
+            .WithUsername("testuser")
+            .Build();
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<GetUserByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(expectedResponse));
@@ -46,8 +46,8 @@ public class GetByIdTests
         var okResult = Assert.IsType<OkObjectResult>(result);
         var userResponse = Assert.IsType<UserResponse>(okResult.Value);
         Assert.Equal(userId, userResponse.Id);
-        Assert.Equal("test@test.com", userResponse.Email);
-        Assert.Equal("testuser", userResponse.Username);
+        Assert.Equal(expectedResponse.Email, userResponse.Email);
+        Assert.Equal(expectedResponse.Username, userResponse.Username);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class GetByIdTests
         // Arrange
         var userId = Guid.NewGuid();
         var notFoundError = Error.NotFound("User.NotFound", $"User with ID '{userId}' was not found.");
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<GetUserByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<UserResponse>(notFoundError));
@@ -77,7 +77,7 @@ public class GetByIdTests
         // Arrange
         var userId = Guid.NewGuid();
         var unauthorizedError = Error.Failure("Users.Unauthorized", "You are not authorized to perform this action.");
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<GetUserByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<UserResponse>(unauthorizedError));
@@ -99,11 +99,11 @@ public class GetByIdTests
         // Arrange
         var userId = Guid.NewGuid();
         GetUserByIdQuery? capturedQuery = null;
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<GetUserByIdQuery>(), It.IsAny<CancellationToken>()))
             .Callback<GetUserByIdQuery, CancellationToken>((query, _) => capturedQuery = query)
-            .ReturnsAsync(Result.Success(new UserResponse { Id = userId, Email = "test@test.com", Username = "test" }));
+            .ReturnsAsync(Result.Success(new UserResponseBuilder().WithId(userId).Build()));
 
         var httpRequest = HttpHelper.CreateRequest();
 

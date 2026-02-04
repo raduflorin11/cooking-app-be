@@ -13,4 +13,9 @@ public static class RecipeErrors
         Error.Unauthorized(
             code: "Recipe.Unauthorised",
             description: "You are not authorized to access this recipe.");
+
+    public static Error InvalidIngredient(Guid ingredientId) =>
+        Error.Failure(
+            code: "Recipe.InvalidIngredient",
+            description: $"Ingredient with ID '{ingredientId}' does not belong to recipe.");
 }

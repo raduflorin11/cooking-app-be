@@ -25,9 +25,9 @@ public sealed class UpdateRecipeRequestBuilder
     public UpdateRecipeRequestBuilder WithCookingTime(TimeSpan? cookingTime) { _cookingTime = cookingTime; return this; }
     public UpdateRecipeRequestBuilder WithServings(int? servings) { _servings = servings; return this; }
 
-    public Update.Request Build()
+    public Update.UpdateRecipeRequest Build()
     {
-        return new Update.Request(
+        return new Update.UpdateRecipeRequest(
             _id,
             _title,
             _description,
@@ -38,5 +38,5 @@ public sealed class UpdateRecipeRequestBuilder
             _servings);
     }
 
-    public static Update.Request CreateDefault() => new UpdateRecipeRequestBuilder().Build();
+    public static Update.UpdateRecipeRequest CreateDefault() => new UpdateRecipeRequestBuilder().Build();
 }

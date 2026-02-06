@@ -10,9 +10,9 @@ public sealed class CreateRecipeRequestBuilder
     private TimeSpan _preparationTime = TimeSpan.FromMinutes(15);
     private TimeSpan _cookingTime = TimeSpan.FromMinutes(30);
     private int _servings = 4;
-    private List<Create.IngredientRequest> _ingredients = new()
+    private List<Create.CreateIngredientRequest> _ingredients = new()
     {
-        new Create.IngredientRequest("Flour", 500, "grams")
+        new Create.CreateIngredientRequest("Flour", 500, "grams")
     };
 
     public CreateRecipeRequestBuilder WithTitle(string title) { _title = title; return this; }
@@ -21,11 +21,11 @@ public sealed class CreateRecipeRequestBuilder
     public CreateRecipeRequestBuilder WithPreparationTime(TimeSpan preparationTime) { _preparationTime = preparationTime; return this; }
     public CreateRecipeRequestBuilder WithCookingTime(TimeSpan cookingTime) { _cookingTime = cookingTime; return this; }
     public CreateRecipeRequestBuilder WithServings(int servings) { _servings = servings; return this; }
-    public CreateRecipeRequestBuilder WithIngredients(List<Create.IngredientRequest> ingredients) { _ingredients = ingredients; return this; }
+    public CreateRecipeRequestBuilder WithIngredients(List<Create.CreateIngredientRequest> ingredients) { _ingredients = ingredients; return this; }
 
-    public Create.Request Build()
+    public Create.CreateRecipeRequest Build()
     {
-        return new Create.Request(
+        return new Create.CreateRecipeRequest(
             _title,
             _description,
             _instructions,
@@ -35,5 +35,5 @@ public sealed class CreateRecipeRequestBuilder
             _ingredients);
     }
 
-    public static Create.Request CreateDefault() => new CreateRecipeRequestBuilder().Build();
+    public static Create.CreateRecipeRequest CreateDefault() => new CreateRecipeRequestBuilder().Build();
 }

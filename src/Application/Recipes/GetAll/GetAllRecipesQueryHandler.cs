@@ -26,6 +26,7 @@ internal sealed class GetAllRecipesQueryHandler(IApplicationDbContext dbContext)
                 Ingredients = r.Ingredients
                     .Select(i => new IngredientDto
                     {
+                        Id = i.Id,
                         Name = i.Name,
                         Quantity = i.Quantity,
                         Unit = i.Unit

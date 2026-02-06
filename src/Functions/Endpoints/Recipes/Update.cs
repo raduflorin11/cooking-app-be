@@ -15,7 +15,7 @@ namespace Functions.Endpoints.Recipes;
 
 public sealed class Update(ICommandHandler<UpdateRecipeCommand, RecipeResponse> handler)
 {
-    public sealed record Request(
+    public sealed record UpdateRecipeRequest(
         Guid Id,
         string? Title,
         string? Description,
@@ -27,10 +27,10 @@ public sealed class Update(ICommandHandler<UpdateRecipeCommand, RecipeResponse> 
 
     public sealed record IngredientRequest(Guid? Id, string? Name, decimal? Quantity, string? Unit);
 
-    [Function(nameof(Update))]
+    [Function("UpdateRecipe")]
     [OpenApiOperation(operationId: "Update", tags: ["Recipes"], Summary = "Update an existing recipe", Description = "Updates an existing recipe for the authenticated user.")]
     [OpenApiSecurity("bearer_auth", SecuritySchemeType.Http, Scheme = OpenApiSecuritySchemeType.Bearer, BearerFormat = "JWT")]
-    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(Request), Required = true, Description = "Updated recipe details")]
+    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(UpdateRecipeRequest), Required = true, Description = "Updated recipe details")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(RecipeResponse), Description = "The updated recipe details")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.BadRequest, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "Invalid request")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.Unauthorized, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "Unauthorized - missing or invalid token")]
@@ -40,7 +40,7 @@ public sealed class Update(ICommandHandler<UpdateRecipeCommand, RecipeResponse> 
         Guid id,
         CancellationToken cancellationToken)
     {
-        var request = await req.ReadFromJsonAsync<Request>(cancellationToken);
+        var request = await req.ReadFromJsonAsync<UpdateRecipeRequest>(cancellationToken);
 
         if (request is null)
         {

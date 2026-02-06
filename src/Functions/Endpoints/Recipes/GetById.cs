@@ -15,7 +15,6 @@ namespace Functions.Endpoints.Recipes;
 
 public sealed class GetById(IQueryHandler<GetRecipeByIdQuery, RecipeResponse> handler)
 {
-    // Register this function with a unique name to avoid collisions with other functions named "GetById"
     [Function("GetRecipeById")]
     [OpenApiOperation(operationId: "GetRecipeById", tags: ["Recipes"], Summary = "Get recipe by ID", Description = "Retrieves recipe details by their unique identifier. Requires authentication.")]
     [OpenApiSecurity("bearer_auth", SecuritySchemeType.Http, Scheme = OpenApiSecuritySchemeType.Bearer, BearerFormat = "JWT")]

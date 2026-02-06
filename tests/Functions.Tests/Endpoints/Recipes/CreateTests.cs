@@ -139,7 +139,7 @@ public class CreateTests
             .WithPreparationTime(TimeSpan.FromMinutes(10))
             .WithCookingTime(TimeSpan.FromMinutes(20))
             .WithServings(2)
-            .WithIngredients(new List<Create.IngredientRequest>
+            .WithIngredients(new List<Create.CreateIngredientRequest>
             {
                 new("Flour", 200, "grams"),
                 new("Sugar", 100, "grams"),

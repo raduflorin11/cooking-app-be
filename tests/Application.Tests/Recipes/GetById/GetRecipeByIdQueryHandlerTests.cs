@@ -10,6 +10,7 @@ namespace Application.Tests.Recipes.GetById;
 public class GetRecipeByIdQueryHandlerTests
 {
     private readonly Mock<IApplicationDbContext> _contextMock = new();
+    private readonly Mock<IUserContext> _userContextMock = new();
     [Fact]
     public async Task Handle_WhenRecipeExists_ReturnsRecipe()
     {
@@ -22,10 +23,9 @@ public class GetRecipeByIdQueryHandlerTests
 
         _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
 
-        var mockUserContext = new Mock<IUserContext>();
-        mockUserContext.Setup(uc => uc.UserId).Returns(testUser.Id);
+        _userContextMock.Setup(uc => uc.UserId).Returns(testUser.Id);
 
-        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, mockUserContext.Object);
+        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userContextMock.Object);
 
         // Act
         var result = await handler.Handle( new GetRecipeByIdQuery(recipeId), CancellationToken.None);
@@ -47,9 +47,7 @@ public class GetRecipeByIdQueryHandlerTests
         var dbContext = MockDbSetBuilder.CreateMockDbSet(new List<Recipe>().AsQueryable());
         _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
 
-        var mockUserContext = new Mock<IUserContext>();
-
-        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, mockUserContext.Object);
+        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userContextMock.Object);
 
         // Act
         var result = await handler.Handle( new GetRecipeByIdQuery(recipeId), CancellationToken.None);
@@ -72,11 +70,9 @@ public class GetRecipeByIdQueryHandlerTests
 
         var dbContext = MockDbSetBuilder.CreateMockDbSet(new List<Recipe> { recipe }.AsQueryable());
         _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
+        _userContextMock.Setup(uc => uc.UserId).Returns(otherUserId);
 
-        var userContextMock = new Mock<IUserContext>();
-        userContextMock.Setup(uc => uc.UserId).Returns(otherUserId);
-
-        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, userContextMock.Object);
+        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userContextMock.Object);
 
         // Act
         var result = await handler.Handle( new GetRecipeByIdQuery(recipeId), CancellationToken.None);

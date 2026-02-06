@@ -18,4 +18,9 @@ public static class RecipeErrors
         Error.Failure(
             code: "Recipe.InvalidIngredient",
             description: $"Ingredient with ID '{ingredientId}' does not belong to recipe.");
+
+    public static Error Concurrency() =>
+        Error.Conflict(
+            code: "Recipe.Concurrency",
+            description: "Recipe or ingredients were modified by another request.");
 }

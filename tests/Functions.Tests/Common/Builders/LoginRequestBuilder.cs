@@ -10,7 +10,7 @@ public sealed class LoginRequestBuilder
     public LoginRequestBuilder WithEmail(string email) { _email = email; return this; }
     public LoginRequestBuilder WithPassword(string password) { _password = password; return this; }
 
-    public Login.Request Build() => new(_email, _password);
+    public Login.LoginRequest Build() => new(_email, _password);
 
-    public static Login.Request CreateDefault() => new LoginRequestBuilder().Build();
+    public static Login.LoginRequest CreateDefault() => new LoginRequestBuilder().Build();
 }

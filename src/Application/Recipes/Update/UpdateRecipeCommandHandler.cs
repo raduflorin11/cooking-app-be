@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
@@ -46,50 +41,23 @@ internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext
 
         if (command.Ingredients is not null)
         {
-            var incomingIngredients = command.Ingredients;
-            var originalIngredientIds = recipe.Ingredients.Select(i => i.Id).ToHashSet();
-
-            // Update or add
-            foreach (var incomingIngredient in incomingIngredients)
+            var result = UpdateIngredients(recipe, command.Ingredients, dbContext);
+            if (result.IsFailure)
             {
-                if (incomingIngredient.Id.HasValue)
-                {
-                    var existingIngredient = recipe.Ingredients.FirstOrDefault(i => i.Id == incomingIngredient.Id.Value);
-                    if (existingIngredient is null)
-                    {
-                        return Result.Failure<RecipeResponse>(RecipeErrors.InvalidIngredient(incomingIngredient.Id.Value));
-                    }
-
-                    if (incomingIngredient.Name is not null) existingIngredient.Name = incomingIngredient.Name;
-                    if (incomingIngredient.Quantity.HasValue) existingIngredient.Quantity = incomingIngredient.Quantity.Value;
-                    if (incomingIngredient.Unit is not null) existingIngredient.Unit = incomingIngredient.Unit;
-                }
-                else
-                {
-                    recipe.Ingredients.Add(new Ingredient
-                    {
-                        Id = Guid.NewGuid(),
-                        Name = incomingIngredient.Name ?? string.Empty,
-                        Quantity = incomingIngredient.Quantity ?? 0,
-                        Unit = incomingIngredient.Unit ?? string.Empty,
-                        RecipeId = recipe.Id
-                    });
-                }
-            }
-
-            // Remove
-            var incomingIds = incomingIngredients.Where(i => i.Id.HasValue).Select(i => i.Id!.Value).ToHashSet();
-            var ingredientsToRemove = recipe.Ingredients.Where(i => originalIngredientIds.Contains(i.Id) && !incomingIds.Contains(i.Id)).ToList();
-
-            foreach (var removeIngredient in ingredientsToRemove)
-            {
-                recipe.Ingredients.Remove(removeIngredient);
+                return Result.Failure<RecipeResponse>(result.Error);
             }
         }
 
         recipe.UpdatedAt = DateTime.UtcNow;
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result.Failure<RecipeResponse>(RecipeErrors.Concurrency());
+        }
 
         var response = new RecipeResponse
         {
@@ -99,6 +67,7 @@ internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext
             Instructions = recipe.Instructions,
             Ingredients = recipe.Ingredients.Select(i => new IngredientDto
             {
+                Id = i.Id,
                 Name = i.Name,
                 Quantity = i.Quantity,
                 Unit = i.Unit
@@ -109,5 +78,59 @@ internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext
         };
 
         return response;
+    }
+
+    private static Result UpdateIngredients(Recipe recipe, List<UpdateIngredientDto> incomingIngredients, IApplicationDbContext dbContext)
+    {
+        var incomingIds = incomingIngredients
+            .Where(i => i.Id.HasValue && i.Id.Value != Guid.Empty)
+            .Select(i => i.Id!.Value)
+            .ToHashSet();
+
+        var existingIngredientsDict = recipe.Ingredients.ToDictionary(i => i.Id);
+
+        foreach (var incomingIngredient in incomingIngredients.Where(i => i.Id.HasValue && i.Id.Value != Guid.Empty))
+        {
+            if (!existingIngredientsDict.ContainsKey(incomingIngredient.Id!.Value))
+            {
+                return Result.Failure(RecipeErrors.InvalidIngredient(incomingIngredient.Id!.Value));
+            }
+        }
+
+        var ingredientsToRemove = recipe.Ingredients.Where(i => !incomingIds.Contains(i.Id)).ToList();
+        if (ingredientsToRemove.Count > 0)
+        {
+            foreach (var ingredient in ingredientsToRemove)
+            {
+                recipe.Ingredients.Remove(ingredient);
+            }
+            dbContext.Ingredients.RemoveRange(ingredientsToRemove);
+        }
+
+        foreach (var incomingIngredient in incomingIngredients)
+        {
+            if (incomingIngredient.Id.HasValue && incomingIngredient.Id.Value != Guid.Empty)
+            {
+                var existingIngredient = existingIngredientsDict[incomingIngredient.Id.Value];
+                if (incomingIngredient.Name is not null) existingIngredient.Name = incomingIngredient.Name;
+                if (incomingIngredient.Quantity.HasValue) existingIngredient.Quantity = incomingIngredient.Quantity.Value;
+                if (incomingIngredient.Unit is not null) existingIngredient.Unit = incomingIngredient.Unit;
+            }
+            else
+            {
+                var newIngredient = new Ingredient
+                {
+                    Id = Guid.NewGuid(),
+                    Name = incomingIngredient.Name ?? string.Empty,
+                    Quantity = incomingIngredient.Quantity ?? 0,
+                    Unit = incomingIngredient.Unit ?? string.Empty,
+                    RecipeId = recipe.Id
+                };
+                recipe.Ingredients.Add(newIngredient);
+                dbContext.Ingredients.Add(newIngredient);
+            }
+        }
+
+        return Result.Success();
     }
 }

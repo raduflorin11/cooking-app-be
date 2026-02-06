@@ -98,6 +98,8 @@ public class UpdateRecipeCommandHandlerTests
 
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
@@ -164,6 +166,8 @@ public class UpdateRecipeCommandHandlerTests
 
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
@@ -207,6 +211,8 @@ public class UpdateRecipeCommandHandlerTests
 
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
@@ -252,6 +258,8 @@ public class UpdateRecipeCommandHandlerTests
         var ing = recipe.Ingredients.First();
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
 
@@ -373,6 +381,8 @@ public class UpdateRecipeCommandHandlerTests
 
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
@@ -440,6 +450,8 @@ public class UpdateRecipeCommandHandlerTests
 
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);

@@ -15,21 +15,21 @@ namespace Functions.Endpoints.Recipes;
 
 public sealed class Create(ICommandHandler<CreateRecipeCommand, Guid> handler)
 {
-    public sealed record IngredientRequest(string Name, decimal Quantity, string Unit);
+    public sealed record CreateIngredientRequest(string Name, decimal Quantity, string Unit);
 
-    public sealed record Request(
+    public sealed record CreateRecipeRequest(
         string Title,
         string Description,
         List<string> Instructions,
         TimeSpan PreparationTime,
         TimeSpan CookingTime,
         int Servings,
-        List<IngredientRequest> Ingredients);
+        List<CreateIngredientRequest> Ingredients);
 
-    [Function(nameof(Create))]
+    [Function("CreateRecipe")]
     [OpenApiOperation(operationId: "Create", tags: ["Recipes"], Summary = "Create a new recipe", Description = "Creates a new recipe for the authenticated user")]
     [OpenApiSecurity("bearer_auth", SecuritySchemeType.Http, Scheme = OpenApiSecuritySchemeType.Bearer, BearerFormat = "JWT")]
-    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(Request), Required = true, Description = "Recipe details")]
+    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(CreateRecipeRequest), Required = true, Description = "Recipe details")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(Guid), Description = "The ID of the newly created recipe")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.BadRequest, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "Invalid request")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.Unauthorized, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "Unauthorized - missing or invalid token")]
@@ -38,7 +38,7 @@ public sealed class Create(ICommandHandler<CreateRecipeCommand, Guid> handler)
         HttpRequest req,
         CancellationToken cancellationToken)
     {
-        var request = await req.ReadFromJsonAsync<Request>(cancellationToken);
+        var request = await req.ReadFromJsonAsync<CreateRecipeRequest>(cancellationToken);
 
         if (request is null)
         {

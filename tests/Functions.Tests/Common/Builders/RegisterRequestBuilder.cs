@@ -12,7 +12,7 @@ public sealed class RegisterRequestBuilder
     public RegisterRequestBuilder WithUsername(string username) { _username = username; return this; }
     public RegisterRequestBuilder WithPassword(string password) { _password = password; return this; }
 
-    public Register.Request Build() => new(_email, _username, _password);
+    public Register.RegisterRequest Build() => new(_email, _username, _password);
 
-    public static Register.Request CreateDefault() => new RegisterRequestBuilder().Build();
+    public static Register.RegisterRequest CreateDefault() => new RegisterRequestBuilder().Build();
 }

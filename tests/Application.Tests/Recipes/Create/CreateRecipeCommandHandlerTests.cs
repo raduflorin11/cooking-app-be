@@ -1,41 +1,38 @@
 using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
+using Application.Common.Ingredient;
 using Application.Recipes.Create;
+using Application.Tests.Common.Builders;
 using Domain.Entities;
-using Microsoft.EntityFrameworkCore;
 using Moq;
+
 namespace Application.Tests.Recipes.Create;
 
 public class CreateRecipeCommandHandlerTests
 {
-    private sealed class TestApplicationDbContext : DbContext, IApplicationDbContext
-    {
-        public TestApplicationDbContext(DbContextOptions<TestApplicationDbContext> options) : base(options) { }
-
-        public DbSet<User> Users { get; set; } = null!;
-        public DbSet<Recipe> Recipes { get; set; } = null!;
-        public DbSet<Ingredient> Ingredients { get; set; } = null!;
-
-        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => base.SaveChangesAsync(cancellationToken);
-    }
-
-    private static DbContextOptions<TestApplicationDbContext> GetOptions(string dbName) =>
-        new DbContextOptionsBuilder<TestApplicationDbContext>().UseInMemoryDatabase(dbName).Options;
+    private readonly Mock<IApplicationDbContext> _contextMock = new();
 
     [Fact]
     public async Task Handle_WhenUserMissing_ReturnsNotFound()
     {
-        var options = GetOptions("createrecipeusernotfound");
+        // Arrange
+        var userId = Guid.NewGuid();
+        var users = new List<User>();
+        var recipes = new List<Recipe>();
 
-        await using var ctx = new TestApplicationDbContext(options);
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(users);
+        var recipesSet = MockDbSetBuilder.CreateMockDbSetFromList(recipes);
+
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
+        _contextMock.Setup(c => c.Recipes).Returns(recipesSet.Object);
 
         var userContext = new Mock<IUserContext>();
-        userContext.SetupGet(x => x.UserId).Returns(Guid.NewGuid());
+        userContext.SetupGet(x => x.UserId).Returns(userId);
 
         var dateTimeProvider = new Mock<SharedKernel.IDateTimeProvider>();
         dateTimeProvider.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
 
-        var handler = new CreateRecipeCommandHandler(ctx, userContext.Object, dateTimeProvider.Object);
+        var handler = new CreateRecipeCommandHandler(_contextMock.Object, userContext.Object, dateTimeProvider.Object);
 
         var command = new CreateRecipeCommand(
             "Title",
@@ -44,10 +41,12 @@ public class CreateRecipeCommandHandlerTests
             TimeSpan.FromMinutes(10),
             TimeSpan.FromMinutes(20),
             2,
-            new List<IngredientDto> { new("Sugar", 1, "tbsp") });
+            new List<IngredientDto> { new IngredientDto { Name = "Sugar", Quantity = 1, Unit = "tbsp" } });
 
+        // Act
         var result = await handler.Handle(command, CancellationToken.None);
 
+        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal("User.NotFound", result.Error.Code);
     }
@@ -55,49 +54,48 @@ public class CreateRecipeCommandHandlerTests
     [Fact]
     public async Task Handle_WhenValid_CreatesRecipe()
     {
-        var options = GetOptions("createrecipesuccess");
-        var user = new User { Id = Guid.NewGuid(), Email = "a@b.com", Username = "user", PasswordHash = "hash" };
+        // Arrange
+        var user = UserBuilder.CreateDefault();
+        var users = new List<User> { user };
+        var recipes = new List<Recipe>();
         var now = DateTime.UtcNow;
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            ctx.Users.Add(user);
-            await ctx.SaveChangesAsync(CancellationToken.None);
-        }
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(users);
+        var recipesSet = MockDbSetBuilder.CreateMockDbSetFromList(recipes);
+        recipesSet.Setup(r => r.Add(It.IsAny<Recipe>())).Callback<Recipe>(recipes.Add);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            var userContext = new Mock<IUserContext>();
-            userContext.SetupGet(x => x.UserId).Returns(user.Id);
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
+        _contextMock.Setup(c => c.Recipes).Returns(recipesSet.Object);
+        _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
-            var dateTimeProvider = new Mock<SharedKernel.IDateTimeProvider>();
-            dateTimeProvider.SetupGet(d => d.UtcNow).Returns(now);
+        var userContext = new Mock<IUserContext>();
+        userContext.SetupGet(x => x.UserId).Returns(user.Id);
 
-            var handler = new CreateRecipeCommandHandler(ctx, userContext.Object, dateTimeProvider.Object);
+        var dateTimeProvider = new Mock<SharedKernel.IDateTimeProvider>();
+        dateTimeProvider.SetupGet(d => d.UtcNow).Returns(now);
 
-            var command = new CreateRecipeCommand(
-                "Title",
-                "Description",
-                new List<string> { "Step 1", "Step 2" },
-                TimeSpan.FromMinutes(10),
-                TimeSpan.FromMinutes(20),
-                2,
-                new List<IngredientDto> { new("Sugar", 1, "tbsp") });
+        var handler = new CreateRecipeCommandHandler(_contextMock.Object, userContext.Object, dateTimeProvider.Object);
 
-            var result = await handler.Handle(command, CancellationToken.None);
+        var command = new CreateRecipeCommand(
+            "Title",
+            "Description",
+            new List<string> { "Step 1", "Step 2" },
+            TimeSpan.FromMinutes(10),
+            TimeSpan.FromMinutes(20),
+            2,
+            new List<IngredientDto> { new IngredientDto { Name = "Sugar", Quantity = 1, Unit = "tbsp" } });
 
-            Assert.True(result.IsSuccess);
-            Assert.NotEqual(Guid.Empty, result.Value);
-        }
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            var recipe = await ctx.Recipes.Include(r => r.Ingredients).SingleAsync();
-
-            Assert.Equal(user.Id, recipe.CreatedByUserId);
-            Assert.Equal("Title", recipe.Title);
-            Assert.Single(recipe.Ingredients);
-            Assert.NotEqual(Guid.Empty, recipe.Ingredients.First().Id);
-        }
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(Guid.Empty, result.Value);
+        Assert.Single(recipes);
+        Assert.Equal(user.Id, recipes[0].CreatedByUserId);
+        Assert.Equal("Title", recipes[0].Title);
+        Assert.Single(recipes[0].Ingredients);
+        Assert.NotEqual(Guid.Empty, recipes[0].Ingredients[0].Id);
+        _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

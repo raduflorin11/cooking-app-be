@@ -1,13 +1,12 @@
 using Application.Abstractions.Messaging;
 using Application.Users.Register;
 using Functions.Endpoints.Users;
-using Functions.Infrastructure;
+using Functions.Tests.Common;
+using Functions.Tests.Common.Builders;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using SharedKernel;
-using System.Text;
-using System.Text.Json;
 
 namespace Functions.Tests.Endpoints.Users;
 
@@ -27,13 +26,13 @@ public class RegisterTests
     {
         // Arrange
         var expectedUserId = Guid.NewGuid();
-        var request = new Register.Request("test@test.com", "testuser", "Password123!");
-        
+        var request = RegisterRequestBuilder.CreateDefault();
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<RegisterUserCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(expectedUserId));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         var result = await _endpoint.Run(httpRequest, CancellationToken.None);
@@ -47,17 +46,20 @@ public class RegisterTests
     public async Task Run_WithValidationError_ReturnsProblemDetails()
     {
         // Arrange
-        var request = new Register.Request("invalid-email", "testuser", "weak");
+        var request = new RegisterRequestBuilder()
+            .WithEmail("invalid-email")
+            .WithPassword("weak")
+            .Build();
         var validationError = new ValidationError(new[]
         {
             new Error("Email.Invalid", "Email is invalid", ErrorType.Validation)
         });
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<RegisterUserCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<Guid>(validationError));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         var result = await _endpoint.Run(httpRequest, CancellationToken.None);
@@ -71,14 +73,16 @@ public class RegisterTests
     public async Task Run_WithDuplicateEmail_ReturnsConflict()
     {
         // Arrange
-        var request = new Register.Request("existing@test.com", "testuser", "Password123!");
+        var request = new RegisterRequestBuilder()
+            .WithEmail("existing@test.com")
+            .Build();
         var conflictError = Error.Conflict("User.EmailNotUnique", "Email already exists");
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<RegisterUserCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<Guid>(conflictError));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         var result = await _endpoint.Run(httpRequest, CancellationToken.None);
@@ -92,12 +96,10 @@ public class RegisterTests
     public async Task Run_WithNullBody_ReturnsBadRequest()
     {
         // Arrange
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("null"));
-        httpContext.Request.ContentType = "application/json";
+        var httpRequest = HttpHelper.CreateRequestFromJson("null");
 
         // Act
-        var result = await _endpoint.Run(httpContext.Request, CancellationToken.None);
+        var result = await _endpoint.Run(httpRequest, CancellationToken.None);
 
         // Assert
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);
@@ -108,37 +110,23 @@ public class RegisterTests
     public async Task Run_CallsHandlerWithCorrectCommand()
     {
         // Arrange
-        var request = new Register.Request("test@test.com", "testuser", "Password123!");
+        var request = RegisterRequestBuilder.CreateDefault();
         RegisterUserCommand? capturedCommand = null;
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<RegisterUserCommand>(), It.IsAny<CancellationToken>()))
             .Callback<RegisterUserCommand, CancellationToken>((cmd, _) => capturedCommand = cmd)
             .ReturnsAsync(Result.Success(Guid.NewGuid()));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         await _endpoint.Run(httpRequest, CancellationToken.None);
 
         // Assert
         Assert.NotNull(capturedCommand);
-        Assert.Equal("test@test.com", capturedCommand.Email);
-        Assert.Equal("testuser", capturedCommand.Username);
-        Assert.Equal("Password123!", capturedCommand.Password);
-    }
-
-    private static HttpRequest CreateHttpRequest<T>(T body)
-    {
-        var json = JsonSerializer.Serialize(body, new JsonSerializerOptions 
-        { 
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase 
-        });
-        
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(json));
-        httpContext.Request.ContentType = "application/json";
-        
-        return httpContext.Request;
+        Assert.Equal(request.Email, capturedCommand.Email);
+        Assert.Equal(request.Username, capturedCommand.Username);
+        Assert.Equal(request.Password, capturedCommand.Password);
     }
 }

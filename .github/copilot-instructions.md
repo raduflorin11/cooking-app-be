@@ -8,6 +8,7 @@
 - At the end of Phase Two, user will add an authorization service (IAuthorizationService), ResourceAuthorizationService, RequireAuth attribute, middleware short-circuiting, DI registration, and refactor handlers to use the service. They will use TDD for this work and ensure repository instructions include this plan and describe required steps and current logic. This detailed plan will be saved as `docs/AUTHORIZATION_PLAN.md`.
 - User prefers a simple explicit-fields PATCH approach for updating recipes, utilizing nullable scalar fields and explicit lists such as `InstructionsToAppend`, `InstructionsToReplace`, `InstructionsToUpdate`, `IngredientsToAdd`, `IngredientsToUpdate`, and `RemoveIngredientIds` for partial updates. User chose full-replace semantics for PATCH updates: if the client provides `Instructions` or `Ingredients` collections, the server will replace those collections entirely. The user does not want `IfUnmodifiedSince` (optimistic concurrency) for now and does not use any concurrency token for their EF entities.
 - User prefers using collection-level Postman variables for `baseUrl` and JWT token for testing APIs.
+- User plans to defer implementing recipe search until Phase 3 when adding a boolean `Recipe.IsPublic` field; search is not useful before public visibility is introduced.
 
 ## Task Management
 - User's mail account is IMAP/SMTP (no Exchange mailbox). They cannot import Outlook Tasks into Microsoft To Do; recommend using Power Automate or Microsoft Graph (PowerShell) to create To Do tasks from CSV.

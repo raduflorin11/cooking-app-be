@@ -1,72 +1,56 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
+using Application.Tests.Common.Builders;
 using Application.Users.GetById;
 using Domain.Entities;
-using Microsoft.EntityFrameworkCore;
 using Moq;
-using Xunit;
 
 namespace Application.Tests.Users.GetById;
 
 public class GetUserByIdQueryHandlerTests
 {
-    private sealed class TestApplicationDbContext : DbContext, IApplicationDbContext
-    {
-        public TestApplicationDbContext(DbContextOptions<TestApplicationDbContext> options) : base(options) { }
-
-        public DbSet<User> Users { get; set; } = null!;
-        public DbSet<Recipe> Recipes { get; set; } = null!;
-        public DbSet<Ingredient> Ingredients { get; set; } = null!;
-
-        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => base.SaveChangesAsync(cancellationToken);
-    }
-
-    private static DbContextOptions<TestApplicationDbContext> GetOptions(string dbName) => new DbContextOptionsBuilder<TestApplicationDbContext>().UseInMemoryDatabase(dbName).Options;
+    private readonly Mock<IApplicationDbContext> _contextMock = new();
 
     [Fact]
     public async Task Handle_WhenUserIdDoesNotMatch_ReturnsUnauthorized()
     {
-        var options = GetOptions("notauthorized");
-        var user = new User { Id = Guid.NewGuid(), Email = "a@b.com", Username = "u", PasswordHash = "h" };
+        // Arrange
+        var user = UserBuilder.CreateDefault();
+        var users = new List<User> { user };
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            ctx.Users.Add(user);
-            await ctx.SaveChangesAsync(CancellationToken.None);
-        }
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(users);
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            var userContext = new Mock<IUserContext>();
-            userContext.SetupGet(x => x.UserId).Returns(Guid.NewGuid());
+        var userContext = new Mock<IUserContext>();
+        userContext.SetupGet(x => x.UserId).Returns(Guid.NewGuid());
 
-            var handler = new GetUserByIdQueryHandler(ctx, userContext.Object);
+        var handler = new GetUserByIdQueryHandler(_contextMock.Object, userContext.Object);
 
-            var result = await handler.Handle(new GetUserByIdQuery(user.Id), CancellationToken.None);
+        // Act
+        var result = await handler.Handle(new GetUserByIdQuery(user.Id), CancellationToken.None);
 
-            Assert.True(result.IsFailure);
-            Assert.Equal("Users.Unauthorized", result.Error.Code);
-        }
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal("Users.Unauthorized", result.Error.Code);
     }
 
     [Fact]
     public async Task Handle_WhenUserNotFound_ReturnsNotFound()
     {
-        var options = GetOptions("notfound");
-
-        await using var ctx = new TestApplicationDbContext(options);
-
+        // Arrange
         var userId = Guid.NewGuid();
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<User>());
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
+
         var userContext = new Mock<IUserContext>();
         userContext.SetupGet(x => x.UserId).Returns(userId);
 
-        var handler = new GetUserByIdQueryHandler(ctx, userContext.Object);
+        var handler = new GetUserByIdQueryHandler(_contextMock.Object, userContext.Object);
 
+        // Act
         var result = await handler.Handle(new GetUserByIdQuery(userId), CancellationToken.None);
 
+        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal("User.NotFound", result.Error.Code);
     }
@@ -74,27 +58,22 @@ public class GetUserByIdQueryHandlerTests
     [Fact]
     public async Task Handle_WhenUserExists_ReturnsUser()
     {
-        var options = GetOptions("exists");
-        var user = new User { Id = Guid.NewGuid(), Email = "a@b.com", Username = "u", PasswordHash = "h" };
+        // Arrange
+        var user = UserBuilder.CreateDefault();
+        var usersSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<User> { user });
+        _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            ctx.Users.Add(user);
-            await ctx.SaveChangesAsync(CancellationToken.None);
-        }
+        var userContext = new Mock<IUserContext>();
+        userContext.SetupGet(x => x.UserId).Returns(user.Id);
 
-        await using (var ctx = new TestApplicationDbContext(options))
-        {
-            var userContext = new Mock<IUserContext>();
-            userContext.SetupGet(x => x.UserId).Returns(user.Id);
+        var handler = new GetUserByIdQueryHandler(_contextMock.Object, userContext.Object);
 
-            var handler = new GetUserByIdQueryHandler(ctx, userContext.Object);
+        // Act
+        var result = await handler.Handle(new GetUserByIdQuery(user.Id), CancellationToken.None);
 
-            var result = await handler.Handle(new GetUserByIdQuery(user.Id), CancellationToken.None);
-
-            Assert.True(result.IsSuccess);
-            Assert.Equal(user.Id, result.Value.Id);
-            Assert.Equal(user.Email, result.Value.Email);
-        }
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(user.Id, result.Value.Id);
+        Assert.Equal(user.Email, result.Value.Email);
     }
 }

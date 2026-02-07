@@ -1,24 +1,24 @@
 using Application.Abstractions.Messaging;
 using Application.Recipes.Create;
 using Functions.Endpoints.Recipes;
+using Functions.Tests.Common;
+using Functions.Tests.Common.Builders;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using SharedKernel;
-using System.Text;
-using System.Text.Json;
 
 namespace Functions.Tests.Endpoints.Recipes;
 
-public class CreateRecipeTests
+public class CreateTests
 {
     private readonly Mock<ICommandHandler<CreateRecipeCommand, Guid>> _handlerMock;
-    private readonly CreateRecipe _endpoint;
+    private readonly Create _endpoint;
 
-    public CreateRecipeTests()
+    public CreateTests()
     {
         _handlerMock = new Mock<ICommandHandler<CreateRecipeCommand, Guid>>();
-        _endpoint = new CreateRecipe(_handlerMock.Object);
+        _endpoint = new Create(_handlerMock.Object);
     }
 
     [Fact]
@@ -26,13 +26,13 @@ public class CreateRecipeTests
     {
         // Arrange
         var expectedRecipeId = Guid.NewGuid();
-        var request = CreateValidRequest();
-        
+        var request = CreateRecipeRequestBuilder.CreateDefault();
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<CreateRecipeCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(expectedRecipeId));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         var result = await _endpoint.Run(httpRequest, CancellationToken.None);
@@ -46,17 +46,17 @@ public class CreateRecipeTests
     public async Task Run_WithValidationError_ReturnsBadRequest()
     {
         // Arrange
-        var request = CreateValidRequest();
+        var request = CreateRecipeRequestBuilder.CreateDefault();
         var validationError = new ValidationError(new[]
         {
             new Error("Title.Required", "Title is required", ErrorType.Validation)
         });
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<CreateRecipeCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<Guid>(validationError));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         var result = await _endpoint.Run(httpRequest, CancellationToken.None);
@@ -70,14 +70,14 @@ public class CreateRecipeTests
     public async Task Run_WithUnauthenticatedUser_ReturnsNotFound()
     {
         // Arrange
-        var request = CreateValidRequest();
+        var request = CreateRecipeRequestBuilder.CreateDefault();
         var notFoundError = Error.NotFound("User.NotFound", "User was not found");
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<CreateRecipeCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<Guid>(notFoundError));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         var result = await _endpoint.Run(httpRequest, CancellationToken.None);
@@ -91,12 +91,10 @@ public class CreateRecipeTests
     public async Task Run_WithNullBody_ReturnsBadRequest()
     {
         // Arrange
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("null"));
-        httpContext.Request.ContentType = "application/json";
+        var httpRequest = HttpHelper.CreateRequestFromJson("null");
 
         // Act
-        var result = await _endpoint.Run(httpContext.Request, CancellationToken.None);
+        var result = await _endpoint.Run(httpRequest, CancellationToken.None);
 
         // Assert
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);
@@ -107,55 +105,56 @@ public class CreateRecipeTests
     public async Task Run_CallsHandlerWithCorrectCommand()
     {
         // Arrange
-        var request = CreateValidRequest();
+        var request = CreateRecipeRequestBuilder.CreateDefault();
         CreateRecipeCommand? capturedCommand = null;
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<CreateRecipeCommand>(), It.IsAny<CancellationToken>()))
             .Callback<CreateRecipeCommand, CancellationToken>((cmd, _) => capturedCommand = cmd)
             .ReturnsAsync(Result.Success(Guid.NewGuid()));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         await _endpoint.Run(httpRequest, CancellationToken.None);
 
         // Assert
         Assert.NotNull(capturedCommand);
-        Assert.Equal("Test Recipe", capturedCommand.Title);
-        Assert.Equal("Test Description", capturedCommand.Description);
-        Assert.Equal(2, capturedCommand.Instructions.Count);
-        Assert.Equal(4, capturedCommand.Servings);
+        Assert.Equal(request.Title, capturedCommand.Title);
+        Assert.Equal(request.Description, capturedCommand.Description);
+        Assert.Equal(request.Instructions.Count, capturedCommand.Instructions.Count);
+        Assert.Equal(request.Servings, capturedCommand.Servings);
         Assert.Single(capturedCommand.Ingredients);
-        Assert.Equal("Flour", capturedCommand.Ingredients[0].Name);
+        Assert.Equal(request.Ingredients[0].Name, capturedCommand.Ingredients[0].Name);
     }
 
     [Fact]
     public async Task Run_MapsIngredientsCorrectly()
     {
         // Arrange
-        var request = new CreateRecipe.Request(
-            "Recipe",
-            "Description",
-            new List<string> { "Step 1" },
-            TimeSpan.FromMinutes(10),
-            TimeSpan.FromMinutes(20),
-            2,
-            new List<CreateRecipe.IngredientRequest>
+        var request = new CreateRecipeRequestBuilder()
+            .WithTitle("Recipe")
+            .WithDescription("Description")
+            .WithInstructions(new List<string> { "Step 1" })
+            .WithPreparationTime(TimeSpan.FromMinutes(10))
+            .WithCookingTime(TimeSpan.FromMinutes(20))
+            .WithServings(2)
+            .WithIngredients(new List<Create.CreateIngredientRequest>
             {
                 new("Flour", 200, "grams"),
                 new("Sugar", 100, "grams"),
                 new("Eggs", 2, "pieces")
-            });
-        
+            })
+            .Build();
+
         CreateRecipeCommand? capturedCommand = null;
-        
+
         _handlerMock
             .Setup(x => x.Handle(It.IsAny<CreateRecipeCommand>(), It.IsAny<CancellationToken>()))
             .Callback<CreateRecipeCommand, CancellationToken>((cmd, _) => capturedCommand = cmd)
             .ReturnsAsync(Result.Success(Guid.NewGuid()));
 
-        var httpRequest = CreateHttpRequest(request);
+        var httpRequest = HttpHelper.CreateRequest(request);
 
         // Act
         await _endpoint.Run(httpRequest, CancellationToken.None);
@@ -163,41 +162,12 @@ public class CreateRecipeTests
         // Assert
         Assert.NotNull(capturedCommand);
         Assert.Equal(3, capturedCommand.Ingredients.Count);
-        
+
         Assert.Equal("Flour", capturedCommand.Ingredients[0].Name);
         Assert.Equal(200, capturedCommand.Ingredients[0].Quantity);
         Assert.Equal("grams", capturedCommand.Ingredients[0].Unit);
-        
+
         Assert.Equal("Sugar", capturedCommand.Ingredients[1].Name);
         Assert.Equal("Eggs", capturedCommand.Ingredients[2].Name);
-    }
-
-    private static CreateRecipe.Request CreateValidRequest()
-    {
-        return new CreateRecipe.Request(
-            "Test Recipe",
-            "Test Description",
-            new List<string> { "Step 1", "Step 2" },
-            TimeSpan.FromMinutes(15),
-            TimeSpan.FromMinutes(30),
-            4,
-            new List<CreateRecipe.IngredientRequest>
-            {
-                new("Flour", 500, "grams")
-            });
-    }
-
-    private static HttpRequest CreateHttpRequest<T>(T body)
-    {
-        var json = JsonSerializer.Serialize(body, new JsonSerializerOptions 
-        { 
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase 
-        });
-        
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(json));
-        httpContext.Request.ContentType = "application/json";
-        
-        return httpContext.Request;
     }
 }

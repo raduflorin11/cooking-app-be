@@ -15,7 +15,7 @@ namespace Functions.Endpoints.Users;
 
 public sealed class GetById(IQueryHandler<GetUserByIdQuery, UserResponse> handler)
 {
-    [Function(nameof(GetById))]
+    [Function("GetUserById")]
     [OpenApiOperation(operationId: "GetUserById", tags: ["Users"], Summary = "Get user by ID", Description = "Retrieves user details by their unique identifier. Requires authentication.")]
     [OpenApiSecurity("bearer_auth", SecuritySchemeType.Http, Scheme = OpenApiSecuritySchemeType.Bearer, BearerFormat = "JWT")]
     [OpenApiParameter(name: "id", In = ParameterLocation.Path, Required = true, Type = typeof(Guid), Description = "The unique identifier of the user")]

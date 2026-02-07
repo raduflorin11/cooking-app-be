@@ -12,11 +12,11 @@ namespace Functions.Endpoints.Users;
 
 public sealed class Register(ICommandHandler<RegisterUserCommand, Guid> handler)
 {
-    public sealed record Request(string Email, string Username, string Password);
+    public sealed record RegisterRequest(string Email, string Username, string Password);
 
     [Function(nameof(Register))]
     [OpenApiOperation(operationId: "RegisterUser", tags: ["Users"], Summary = "Register a new user", Description = "Creates a new user account with the provided credentials")]
-    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(Request), Required = true, Description = "User registration details")]
+    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(RegisterRequest), Required = true, Description = "User registration details")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(Guid), Description = "The ID of the newly created user")]
     [OpenApiResponseWithBody(statusCode: HttpStatusCode.BadRequest, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "Invalid request")]
     public async Task<IActionResult> Run(
@@ -24,7 +24,7 @@ public sealed class Register(ICommandHandler<RegisterUserCommand, Guid> handler)
         HttpRequest req,
         CancellationToken cancellationToken)
     {
-        var request = await req.ReadFromJsonAsync<Request>(cancellationToken);
+        var request = await req.ReadFromJsonAsync<RegisterRequest>(cancellationToken);
 
         if (request is null)
         {

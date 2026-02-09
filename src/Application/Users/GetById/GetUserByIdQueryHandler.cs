@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Authentication;
+﻿using Application.Abstractions.Authorization;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Application.Common.Users;
@@ -7,14 +7,16 @@ using SharedKernel;
 
 namespace Application.Users.GetById;
 
-internal sealed class GetUserByIdQueryHandler(IApplicationDbContext context, IUserContext userContext)
+internal sealed class GetUserByIdQueryHandler(IApplicationDbContext context, IAuthorizationService authorizationService)
     : IQueryHandler<GetUserByIdQuery, UserResponse>
 {
     public async Task<Result<UserResponse>> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
     {
-        if (request.UserId != userContext.UserId)
+        var authorizationResult = authorizationService.EnsureOwner(request.UserId);
+
+        if (authorizationResult.IsFailure)
         {
-            return Result.Failure<UserResponse>(UserErrors.Unauthorized());
+            return Result.Failure<UserResponse>(authorizationResult.Error);
         }
 
         UserResponse? user = await context.Users

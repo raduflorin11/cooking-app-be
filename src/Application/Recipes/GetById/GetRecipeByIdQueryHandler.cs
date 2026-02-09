@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Authentication;
+﻿using Application.Abstractions.Authorization;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Application.Common.Ingredient;
@@ -8,12 +8,12 @@ using SharedKernel;
 
 namespace Application.Recipes.GetById;
 
-internal sealed class GetRecipeByIdQueryHandler(IApplicationDbContext dbContext, IUserContext userContext) : IQueryHandler<GetRecipeByIdQuery, RecipeResponse>
+internal sealed class GetRecipeByIdQueryHandler(
+    IApplicationDbContext dbContext, 
+    IAuthorizationService authorizationService) : IQueryHandler<GetRecipeByIdQuery, RecipeResponse>
 {
     public async Task<Result<RecipeResponse>> Handle(GetRecipeByIdQuery query, CancellationToken cancellationToken)
     {
-        var currentUserId = userContext.UserId;
-
         var recipe = await dbContext.Recipes
             .AsNoTracking()
             .Include(r => r.Ingredients)
@@ -24,9 +24,10 @@ internal sealed class GetRecipeByIdQueryHandler(IApplicationDbContext dbContext,
             return Result.Failure<RecipeResponse>(RecipeErrors.NotFound(query.RecipeId));
         }
 
-        if (recipe.CreatedByUserId != currentUserId)
+        var authorizationResult = authorizationService.EnsureOwner(recipe.CreatedByUserId);
+        if (authorizationResult.IsFailure)
         {
-            return Result.Failure<RecipeResponse>(RecipeErrors.Unauthorised());
+            return Result.Failure<RecipeResponse>(authorizationResult.Error);
         }
 
         var response = new RecipeResponse

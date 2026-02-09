@@ -6,15 +6,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 
 namespace Functions.Middleware;
 
 /// <summary>
 /// Middleware that validates JWT tokens and populates HttpContext.User for authenticated requests.
 /// </summary>
-public class JwtAuthenticationMiddleware(IConfiguration configuration, ILogger<JwtAuthenticationMiddleware> logger) : IFunctionsWorkerMiddleware
+public class JwtAuthenticationMiddleware(IConfiguration configuration, ILogger<JwtAuthenticationMiddleware> logger, ISet<string> protectedFunctions) : IFunctionsWorkerMiddleware
 {
     public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)
     {
@@ -30,6 +32,7 @@ public class JwtAuthenticationMiddleware(IConfiguration configuration, ILogger<J
             }
 
             var authHeader = httpContext.Request.Headers.Authorization.FirstOrDefault();
+            ClaimsPrincipal? principal = null;
 
             if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             {
@@ -38,7 +41,7 @@ public class JwtAuthenticationMiddleware(IConfiguration configuration, ILogger<J
                 // Remove any surrounding quotes that might have been copied from JSON response
                 token = token.Trim('"');
 
-                var principal = ValidateToken(token);
+                principal = ValidateToken(token);
 
                 if (principal is not null)
                 {
@@ -51,6 +54,27 @@ public class JwtAuthenticationMiddleware(IConfiguration configuration, ILogger<J
                 {
                     logger.LogWarning("[JWT] Token validation failed");
                 }
+            }
+
+            var functionName = context.FunctionDefinition.Name;
+            if (protectedFunctions.Contains(functionName) && principal is null)
+            {
+                logger.LogWarning("[JWT] Unauthorized access attempt to protected function: {FunctionName}", functionName);
+                httpContext.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+                httpContext.Response.ContentType = "application/problem+json";
+
+                var problemDetails = new
+                {
+                    type = "https://tools.ietf.org/html/rfc7235#section-3.1",
+                    title = "Unauthorized",
+                    status = 401,
+                    detail = "Authentication is required to access this resource."
+                };
+
+                await httpContext.Response.WriteAsync(
+                    JsonSerializer.Serialize(problemDetails),
+                    CancellationToken.None);
+                return;
             }
         }
 

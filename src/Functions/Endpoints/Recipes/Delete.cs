@@ -1,5 +1,6 @@
 ﻿using Application.Abstractions.Messaging;
 using Application.Recipes.Delete;
+using Functions.Attributes;
 using Functions.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +12,7 @@ using System.Net;
 
 namespace Functions.Endpoints.Recipes;
 
+[RequireAuth]
 public sealed class Delete(ICommandHandler<DeleteRecipeCommand> handler)
 {
     [Function("DeleteRecipe")]

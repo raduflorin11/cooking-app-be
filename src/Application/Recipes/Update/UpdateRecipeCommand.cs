@@ -1,7 +1,5 @@
 ﻿using Application.Abstractions.Messaging;
-using Application.Common.Ingredient;
 using Application.Common.Recipes;
-using SharedKernel;
 
 namespace Application.Recipes.Update;
 

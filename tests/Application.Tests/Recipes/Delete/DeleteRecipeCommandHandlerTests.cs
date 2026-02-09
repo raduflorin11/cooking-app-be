@@ -1,16 +1,19 @@
 ﻿using Application.Abstractions.Authentication;
+using Application.Abstractions.Authorization;
 using Application.Abstractions.Data;
+using Application.Common.Authorization;
 using Application.Recipes.Delete;
 using Application.Tests.Common.Builders;
 using Domain.Entities;
 using Moq;
+using SharedKernel;
 
 namespace Application.Tests.Recipes.Delete;
 
 public class DeleteRecipeCommandHandlerTests
 {
     private readonly Mock<IApplicationDbContext> _contextMock = new();
-    private readonly Mock<IUserContext> _userContextMock = new();
+    private readonly Mock<IAuthorizationService> _authorizationServiceMock = new();
 
     [Fact]
     public async Task Handle_WhenRecipeExists_ReturnsSuccess_And_SavesChanges()
@@ -20,11 +23,14 @@ public class DeleteRecipeCommandHandlerTests
         var recipeForDelete = RecipeBuilder.CreateChocolateCakeRecipe(Guid.NewGuid(), testUser.Id, testUser);
 
         var dbContext = MockDbSetBuilder.CreateMockDbSet(new List<Recipe> { recipeForDelete }.AsQueryable());
+
         _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
-        _userContextMock.Setup(uc => uc.UserId).Returns(testUser.Id);
+        _authorizationServiceMock
+            .Setup(a => a.EnsureOwner(recipeForDelete.CreatedByUserId))
+            .Returns(Result.Success());
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
-        var handler = new DeleteRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new DeleteRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object);
 
         // Act
         var result = await handler.Handle(new DeleteRecipeCommand(recipeForDelete.Id), CancellationToken.None);
@@ -44,7 +50,7 @@ public class DeleteRecipeCommandHandlerTests
         _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(0);
 
-        var handler = new DeleteRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new DeleteRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object);
 
         // Act
         var result = await handler.Handle(new DeleteRecipeCommand(recipeId), CancellationToken.None);
@@ -68,16 +74,21 @@ public class DeleteRecipeCommandHandlerTests
         var recipe = RecipeBuilder.CreateChocolateCakeRecipe(recipeId, ownerId, owner);
 
         var dbContext = MockDbSetBuilder.CreateMockDbSet(new List<Recipe> { recipe }.AsQueryable());
-        _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
-        _userContextMock.Setup(uc => uc.UserId).Returns(otherUserId);
 
-        var handler = new DeleteRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
+        _authorizationServiceMock
+            .Setup(a => a.EnsureOwner(recipe.CreatedByUserId))
+            .Returns(Result.Failure(AuthorizationErrors.Unauthorized()));
+
+        var handler = new DeleteRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object);
 
         // Act
         var result = await handler.Handle(new DeleteRecipeCommand(recipeId), CancellationToken.None);
 
         // Assert
         Assert.True(result.IsFailure);
-        Assert.Equal("Recipe.Unauthorised", result.Error.Code);
+        _contextMock.Verify(c => c.Recipes, Times.Once);
+        _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("Authorization.Unauthorized", result.Error.Code);
     }
 }

@@ -1,16 +1,18 @@
-﻿using Application.Abstractions.Authentication;
+﻿using Application.Abstractions.Authorization;
 using Application.Abstractions.Data;
+using Application.Common.Authorization;
 using Application.Recipes.GetById;
 using Application.Tests.Common.Builders;
 using Domain.Entities;
 using Moq;
+using SharedKernel;
 
 namespace Application.Tests.Recipes.GetById;
 
 public class GetRecipeByIdQueryHandlerTests
 {
     private readonly Mock<IApplicationDbContext> _contextMock = new();
-    private readonly Mock<IUserContext> _userContextMock = new();
+    private readonly Mock<IAuthorizationService> _userAuthorizationMock = new();
     [Fact]
     public async Task Handle_WhenRecipeExists_ReturnsRecipe()
     {
@@ -22,15 +24,18 @@ public class GetRecipeByIdQueryHandlerTests
         var dbContext = MockDbSetBuilder.CreateMockDbSet(new List<Recipe> { recipe }.AsQueryable());
 
         _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
+        _userAuthorizationMock
+            .Setup(a => a.EnsureOwner(recipe.CreatedByUserId))
+            .Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(testUser.Id);
-
-        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userAuthorizationMock.Object);
 
         // Act
         var result = await handler.Handle( new GetRecipeByIdQuery(recipeId), CancellationToken.None);
 
         // Assert
+        _contextMock.Verify(c => c.Recipes, Times.Once);
+        _userAuthorizationMock.Verify(a => a.EnsureOwner(recipe.CreatedByUserId), Times.Once);
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.Equal(recipeId, result.Value.Id);
@@ -47,12 +52,14 @@ public class GetRecipeByIdQueryHandlerTests
         var dbContext = MockDbSetBuilder.CreateMockDbSet(new List<Recipe>().AsQueryable());
         _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
 
-        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userAuthorizationMock.Object);
 
         // Act
         var result = await handler.Handle( new GetRecipeByIdQuery(recipeId), CancellationToken.None);
 
         // Assert
+        _contextMock.Verify(c => c.Recipes, Times.Once);
+        _userAuthorizationMock.Verify(a => a.EnsureOwner(It.IsAny<Guid>()), Times.Never);
         Assert.True(result.IsFailure);
         Assert.Equal("Recipe.NotFound", result.Error.Code);
     }
@@ -69,16 +76,21 @@ public class GetRecipeByIdQueryHandlerTests
         var recipe = RecipeBuilder.CreateChocolateCakeRecipe(recipeId, ownerId, owner);
 
         var dbContext = MockDbSetBuilder.CreateMockDbSet(new List<Recipe> { recipe }.AsQueryable());
-        _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
-        _userContextMock.Setup(uc => uc.UserId).Returns(otherUserId);
 
-        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userContextMock.Object);
+        _contextMock.Setup(c => c.Recipes).Returns(dbContext.Object);
+        _userAuthorizationMock
+            .Setup(a => a.EnsureOwner(recipe.CreatedByUserId))
+            .Returns(Result.Failure(AuthorizationErrors.Unauthorized()));
+
+        var handler = new GetRecipeByIdQueryHandler(_contextMock.Object, _userAuthorizationMock.Object);
 
         // Act
         var result = await handler.Handle( new GetRecipeByIdQuery(recipeId), CancellationToken.None);
 
         // Assert
+        _contextMock.Verify(c => c.Recipes, Times.Once);
+        _userAuthorizationMock.Verify(a => a.EnsureOwner(recipe.CreatedByUserId), Times.Once);
         Assert.True(result.IsFailure);
-        Assert.Equal("Recipe.Unauthorised", result.Error.Code);
+        Assert.Equal("Authorization.Unauthorized", result.Error.Code);
     }
 }

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
 using Application.Tests.Common.Builders;
@@ -9,7 +5,6 @@ using Application.Users.Register;
 using Domain.Entities;
 using Moq;
 using SharedKernel;
-using Xunit;
 
 namespace Application.Tests.Users.Register;
 
@@ -28,7 +23,7 @@ public class RegisterUserCommandHandlerTests
         _contextMock.Setup(c => c.Users).Returns(usersSet.Object);
 
         var passwordHasher = new Mock<IPasswordHasher>();
-        var dateTimeProvider = new Mock<SharedKernel.IDateTimeProvider>();
+        var dateTimeProvider = new Mock<IDateTimeProvider>();
 
         var handler = new RegisterUserCommandHandler(_contextMock.Object, passwordHasher.Object, dateTimeProvider.Object);
 

@@ -1,13 +1,15 @@
 ﻿using Application.Abstractions.Authentication;
+using Application.Abstractions.Authorization;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
+using Application.Common.Authorization;
 using Application.Common.Recipes;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel;
 
 namespace Application.Recipes.Delete;
 
-internal sealed class DeleteRecipeCommandHandler(IApplicationDbContext context, IUserContext userContext): ICommandHandler<DeleteRecipeCommand>
+internal sealed class DeleteRecipeCommandHandler(IApplicationDbContext context, IAuthorizationService authorizationService ): ICommandHandler<DeleteRecipeCommand>
 {
     public async Task<Result> Handle(DeleteRecipeCommand command, CancellationToken cancellationToken)
     {
@@ -18,9 +20,12 @@ internal sealed class DeleteRecipeCommandHandler(IApplicationDbContext context, 
         {
             return Result.Failure(RecipeErrors.NotFound(command.RecipeId));
         }
-        if (recipe.CreatedByUserId != userContext.UserId)
+
+        var authorizationResult = authorizationService.EnsureOwner(recipe.CreatedByUserId);
+
+        if (authorizationResult.IsFailure)
         {
-            return Result.Failure(RecipeErrors.Unauthorised());
+            return Result.Failure(AuthorizationErrors.Unauthorized());
         }
 
         context.Recipes.Remove(recipe);

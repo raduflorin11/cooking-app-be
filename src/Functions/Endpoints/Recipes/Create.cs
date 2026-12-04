@@ -1,6 +1,7 @@
 using Application.Abstractions.Messaging;
 using Application.Common.Ingredient;
 using Application.Recipes.Create;
+using Functions.Attributes;
 using Functions.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,7 @@ using System.Net;
 
 namespace Functions.Endpoints.Recipes;
 
+[RequireAuth]
 public sealed class Create(ICommandHandler<CreateRecipeCommand, Guid> handler)
 {
     public sealed record CreateIngredientRequest(string Name, decimal Quantity, string Unit);

@@ -1,6 +1,7 @@
 ﻿using Application.Abstractions.Messaging;
 using Application.Common.Recipes;
 using Application.Recipes.GetForUser;
+using Functions.Attributes;
 using Functions.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,7 @@ using System.Net;
 
 namespace Functions.Endpoints.Recipes;
 
+[RequireAuth]
 public sealed class GetForUser(IQueryHandler<GetRecipesForUserIdQuery, List<RecipeResponse>> handler)
 {
     [Function("GetRecipesForUserId")]

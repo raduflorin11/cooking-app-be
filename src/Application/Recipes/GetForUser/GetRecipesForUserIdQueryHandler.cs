@@ -38,6 +38,7 @@ internal sealed class GetRecipesForUserIdQueryHandler(IApplicationDbContext dbCo
                 Instructions = r.Instructions,
                 Ingredients = r.Ingredients.Select(i => new IngredientDto
                 {
+                    Id = i.Id,
                     Name = i.Name,
                     Quantity = i.Quantity,
                     Unit = i.Unit

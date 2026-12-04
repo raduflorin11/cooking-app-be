@@ -25,6 +25,8 @@ var host = new HostBuilder()
             options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         });
 
+        var protectedFunctions = ProtectedFunctionsScanner.ScanProtectedFunctions();
+        services.AddSingleton(protectedFunctions);
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
     })

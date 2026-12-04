@@ -3,7 +3,7 @@
 A clean architecture-based .NET 10 Azure Functions API for managing recipes, ingredients, and user authentication.
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)]()
-[![Tests](https://img.shields.io/badge/tests-101%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-150%20passing-brightgreen)]()
 [![.NET Version](https://img.shields.io/badge/.NET-10-blue)]()
 [![Azure Functions](https://img.shields.io/badge/Azure%20Functions-Isolated%20Worker-blue)]()
 [![License](https://img.shields.io/badge/license-MIT-green)]()
@@ -15,12 +15,13 @@ A clean architecture-based .NET 10 Azure Functions API for managing recipes, ing
 - ✅ **Azure Functions Isolated Worker** - Serverless HTTP API
 - ✅ **JWT Authentication** - Secure token-based auth with custom middleware
 - ✅ **User Management** - Register, login, and profile retrieval
-- ✅ **Recipe Management** - Create recipes with ingredients
+- ✅ **Recipe CRUD** - Create, read, update (PATCH), and delete recipes
 - ✅ **Clean Architecture** - Domain, Application, Infrastructure, Functions layers
-- ✅ **CQRS Pattern** - Commands and Queries with handlers
+- ✅ **CQRS Pattern** - Commands and Queries with handlers (no MediatR)
 - ✅ **Validation** - FluentValidation with behaviour pipeline
+- ✅ **Resource Authorization** - Owner-based access control
 - ✅ **OpenAPI/Swagger** - Auto-generated API documentation
-- ✅ **101 Unit Tests** - Comprehensive test coverage
+- ✅ **150 Unit Tests** - Comprehensive test coverage across all layers
 
 ---
 
@@ -75,6 +76,11 @@ func start
 | Method | Route | Auth | Description |
 |--------|-------|:----:|-------------|
 | POST | `/api/recipes` | 🔒 | Create a new recipe |
+| GET | `/api/recipes` | 🔒 | Get all recipes |
+| GET | `/api/recipes/{id}` | 🔒 | Get recipe by ID (owner only) |
+| PATCH | `/api/recipes/{id}` | 🔒 | Update recipe (owner only) |
+| DELETE | `/api/recipes/{id}` | 🔒 | Delete recipe (owner only) |
+| GET | `/api/users/{id}/recipes` | 🔒 | Get recipes for a user (owner only) |
 
 ### Documentation
 
@@ -209,12 +215,19 @@ cooking-app-be/
 │   │   │   ├── Login/
 │   │   │   └── GetById/
 │   │   ├── Recipes/
-│   │   │   └── Create/
+│   │   │   ├── Create/
+│   │   │   ├── GetById/
+│   │   │   ├── GetAll/
+│   │   │   ├── GetForUser/
+│   │   │   ├── Update/
+│   │   │   └── Delete/
 │   │   └── Abstractions/
 │   │       ├── Messaging/       # ICommand, IQuery interfaces
-│   │       └── Behaviours/      # Validation, Logging decorators
-│   ├── Infrastructure/          # EF Core, Authentication
+│   │       ├── Behaviours/      # Validation, Logging decorators
+│   │       └── Authorization/   # IAuthorizationService
+│   ├── Infrastructure/          # EF Core, Authentication, Authorization
 │   │   ├── Authentication/
+│   │   ├── Authorization/
 │   │   ├── Database/
 │   │   └── Configurations/
 │   ├── SharedKernel/            # Result pattern, Error types
@@ -222,6 +235,7 @@ cooking-app-be/
 │       ├── Endpoints/
 │       │   ├── Users/
 │       │   └── Recipes/
+│       ├── Attributes/
 │       ├── Middleware/
 │       └── Infrastructure/
 ├── tests/
@@ -231,7 +245,6 @@ cooking-app-be/
 │   └── Functions.Tests/
 └── docs/
     ├── ARCHITECTURE.md
-    ├── FUNCTIONS_LAYER.md
     ├── APPLICATION_LAYER.md
     ├── DOMAIN_LAYER.md
     ├── INFRASTRUCTURE_LAYER.md
@@ -289,10 +302,11 @@ dotnet test --collect:"XPlat Code Coverage"
 
 | Project | Tests | Coverage |
 |---------|:-----:|:--------:|
-| Application.Tests | ~40 | Handlers, Validators |
-| Infrastructure.Tests | ~30 | Auth, Database |
-| Functions.Tests | 31 | Endpoints, Middleware |
-| **Total** | **101** | ✅ All Passing |
+| Domain.Tests | 8 | Entities, Exceptions |
+| Application.Tests | 57 | Handlers, Validators, Behaviours |
+| Infrastructure.Tests | 34 | Auth, Tokens, Authorization |
+| Functions.Tests | 51 | Endpoints, Middleware |
+| **Total** | **150** | ✅ All Passing |
 
 ---
 
@@ -325,7 +339,6 @@ dotnet test --collect:"XPlat Code Coverage"
 |----------|-------------|
 | [QUICK_START.md](docs/QUICK_START.md) | 5-minute setup guide |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Complete architecture overview |
-| [FUNCTIONS_LAYER.md](docs/FUNCTIONS_LAYER.md) | API layer and middleware details |
 | [APPLICATION_LAYER.md](docs/APPLICATION_LAYER.md) | CQRS and business logic |
 | [DOMAIN_LAYER.md](docs/DOMAIN_LAYER.md) | Entity documentation |
 | [INFRASTRUCTURE_LAYER.md](docs/INFRASTRUCTURE_LAYER.md) | Database and auth implementation |
@@ -344,26 +357,26 @@ dotnet test --collect:"XPlat Code Coverage"
 - [x] Exception handling middleware
 - [x] Request logging with correlation IDs
 - [x] OpenAPI/Swagger documentation
-- [x] 101 unit tests
 
-### 📋 Phase 2 - Recipe Features (Planned)
+### ✅ Phase 2 - Recipe CRUD & Authorization (Complete)
 
-- [ ] Get recipe by ID
-- [ ] List all recipes with pagination
-- [ ] Update recipe (owner only)
-- [ ] Delete recipe (owner only)
-- [ ] Search recipes by title/ingredient
-- [ ] Recipe categories and tags
-- [ ] Get user's recipes
+- [x] Get recipe by ID (owner only)
+- [x] Get all recipes
+- [x] Get recipes for user
+- [x] Update recipe via PATCH (owner only)
+- [x] Delete recipe (owner only)
+- [x] Resource-based authorization (`IAuthorizationService`)
+- [x] `[RequireAuth]` attribute + `ProtectedFunctionsScanner`
+- [x] FluentValidation pipeline behaviours
+- [x] Logging pipeline behaviours
+- [x] 150 unit tests across all layers
 
 ### 📋 Phase 3 - Advanced Features (Planned)
 
+- [ ] `Recipe.IsPublic` field for recipe visibility
+- [ ] Recipe search
+- [ ] User profile editing
 - [ ] Recipe images (Azure Blob Storage)
-- [ ] User favorites/bookmarks
-- [ ] Recipe ratings and reviews
-- [ ] Social features (follow users)
-- [ ] Meal planning
-- [ ] Shopping list generation
 - [ ] CI/CD pipeline (GitHub Actions)
 - [ ] Docker containerization
 - [ ] Azure deployment

@@ -2,13 +2,14 @@
 
 ## 📋 Overview
 
-The Infrastructure layer is **complete and production-ready** ✅ with full test coverage (32/32 tests passing).
+The Infrastructure layer is **complete and production-ready** ✅ with full test coverage (34/34 tests passing).
 
 This layer handles:
 - 🔐 Authentication & password hashing
 - 🎫 JWT token generation
 - 💾 Database access (EF Core)
 - ⏰ Time abstraction
+- 🔒 Resource-based authorization
 - 📦 Dependency injection setup
 
 ---
@@ -23,6 +24,8 @@ src/Infrastructure/
 │   ├── UserContext.cs              # Extract user from HTTP context
 │   ├── ClaimsPrincipalExtensions.cs # Claims utilities
 │   └── UserContextUnavailableException.cs
+├── Authorization/
+│   └── AuthorizationService.cs     # IAuthorizationService (owner check)
 ├── Time/
 │   └── DateTimeProvider.cs         # UTC time provider
 ├── Database/
@@ -312,6 +315,7 @@ services.AddScoped<IApplicationDbContext>(provider =>
 services.AddScoped<IUserContext, UserContext>();
 services.AddSingleton<IPasswordHasher, PasswordHasher>();
 services.AddSingleton<ITokenProvider, TokenProvider>();
+services.AddScoped<IAuthorizationService, AuthorizationService>();
 
 // JWT Authentication setup
 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -351,6 +355,8 @@ tests/Infrastructure.Tests/
 │   ├── TokenProviderTests.cs        (7 tests)
 │   ├── UserContextTests.cs          (5 tests)
 │   └── ClaimsPrincipalExtensionsTests.cs (6 tests)
+├── Authorization/
+│   └── AuthorizationServiceTests.cs (4 tests)
 └── Time/
     └── DateTimeProviderTests.cs     (4 tests)
 ```
@@ -376,7 +382,7 @@ dotnet test tests/Infrastructure.Tests/Infrastructure.Tests.csproj -v d
 ### Test Results
 
 ```
-Test summary: total: 32, failed: 0, succeeded: 32, skipped: 0
+Test summary: total: 34, failed: 0, succeeded: 34, skipped: 0
 ```
 
 ### Test Philosophy
@@ -453,7 +459,7 @@ public void MethodName_Scenario_ExpectedResult()
 
 | Metric | Value |
 |--------|-------|
-| **Test Coverage** | 32/32 passing |
+| **Test Coverage** | 34/34 passing |
 | **SOLID Principles** | All applied |
 | **Code Review** | Ready |
 | **Performance** | Optimized |

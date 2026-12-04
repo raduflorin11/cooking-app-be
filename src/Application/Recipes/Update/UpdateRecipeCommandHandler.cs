@@ -1,4 +1,5 @@
 using Application.Abstractions.Authentication;
+using Application.Abstractions.Authorization;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Application.Common.Ingredient;
@@ -9,7 +10,7 @@ using SharedKernel;
 
 namespace Application.Recipes.Update;
 
-internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext, IUserContext userContext)
+internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext, IAuthorizationService authorizationService, IDateTimeProvider dateTimeProvider)
     : ICommandHandler<UpdateRecipeCommand, RecipeResponse>
 {
     public async Task<Result<RecipeResponse>> Handle(UpdateRecipeCommand command, CancellationToken cancellationToken)
@@ -23,9 +24,11 @@ internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext
             return Result.Failure<RecipeResponse>(RecipeErrors.NotFound(command.RecipeId));
         }
 
-        if (recipe.CreatedByUserId != userContext.UserId)
+        var authorizationResult = authorizationService.EnsureOwner(recipe.CreatedByUserId);
+
+        if (authorizationResult.IsFailure)
         {
-            return Result.Failure<RecipeResponse>(RecipeErrors.Unauthorised());
+            return Result.Failure<RecipeResponse>(authorizationResult.Error);
         }
 
         if (command.Title is not null) recipe.Title = command.Title;
@@ -48,16 +51,9 @@ internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext
             }
         }
 
-        recipe.UpdatedAt = DateTime.UtcNow;
+        recipe.UpdatedAt = dateTimeProvider.UtcNow;
 
-        try
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Result.Failure<RecipeResponse>(RecipeErrors.Concurrency());
-        }
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         var response = new RecipeResponse
         {

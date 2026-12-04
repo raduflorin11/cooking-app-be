@@ -36,18 +36,8 @@ src/Domain/
 │   ├── Recipe.cs            # ✅ Complete
 │   └── Ingredient.cs        # ✅ Complete
 │
-├── Exceptions/              # (Planned)
-│   └── DomainException.cs
-│
-├── ValueObjects/            # (Future)
-│   ├── UserId.cs
-│   ├── RecipeId.cs
-│   └── Email.cs
-│
-├── Events/                  # (Future)
-│   ├── IDomainEvent.cs
-│   ├── UserCreatedEvent.cs
-│   └── RecipeCreatedEvent.cs
+├── Exceptions/
+│   └── DomainException.cs   # ✅ Complete
 │
 └── Domain.csproj
 ```

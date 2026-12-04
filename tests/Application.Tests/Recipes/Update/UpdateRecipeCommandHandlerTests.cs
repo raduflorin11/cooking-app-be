@@ -1,15 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Application.Abstractions.Authentication;
+﻿using Application.Abstractions.Authorization;
 using Application.Abstractions.Data;
+using Application.Common.Authorization;
 using Application.Recipes.Update;
 using Application.Tests.Common.Builders;
 using Domain.Entities;
 using Moq;
-using Xunit;
 using SharedKernel;
 
 namespace Application.Tests.Recipes.Update;
@@ -17,7 +12,8 @@ namespace Application.Tests.Recipes.Update;
 public class UpdateRecipeCommandHandlerTests
 {
     private readonly Mock<IApplicationDbContext> _contextMock = new();
-    private readonly Mock<IUserContext> _userContextMock = new();
+    private readonly Mock<IAuthorizationService> _authorizationServiceMock = new();
+    private readonly Mock<IDateTimeProvider> _dateTimeProviderMock = new();
 
     [Fact]
     public async Task Handle_WhenRecipeDoesNotExist_ReturnsNotFound()
@@ -27,7 +23,7 @@ public class UpdateRecipeCommandHandlerTests
         var emptySet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe>());
         _contextMock.Setup(c => c.Recipes).Returns(emptySet.Object);
 
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
             Title: null,
@@ -61,10 +57,11 @@ public class UpdateRecipeCommandHandlerTests
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -83,6 +80,9 @@ public class UpdateRecipeCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Empty(recipe.Instructions);
+        Assert.Equal(DateTime.UtcNow, recipe.UpdatedAt, TimeSpan.FromSeconds(1));
+        _contextMock.Verify(i => i.Ingredients.Add(It.IsAny<Ingredient>()), Times.Never);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.IsAny<IEnumerable<Ingredient>>()), Times.Never);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -96,15 +96,16 @@ public class UpdateRecipeCommandHandlerTests
 
         var originalIds = recipe.Ingredients.Select(i => i.Id).ToList();
 
-        var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var recipeDbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+
+        _contextMock.Setup(c => c.Recipes).Returns(recipeDbSet.Object);
         _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -123,6 +124,9 @@ public class UpdateRecipeCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(originalIds, recipe.Ingredients.Select(i => i.Id).ToList());
+        Assert.Equal(DateTime.UtcNow, recipe.UpdatedAt, TimeSpan.FromSeconds(1));
+        _contextMock.Verify(i => i.Ingredients.Add(It.IsAny<Ingredient>()), Times.Never);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.IsAny<IEnumerable<Ingredient>>()), Times.Never);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -162,17 +166,18 @@ public class UpdateRecipeCommandHandlerTests
         var user = UserBuilder.CreateDefault();
         var recipe = RecipeBuilder.CreateChocolateCakeRecipe(recipeId, user.Id, user);
 
-        var ingredientId = recipe.Ingredients.First().Id;
+        var originalIngredientCount = recipe.Ingredients.Count();
+        var originalIngredient = recipe.Ingredients.First();
 
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
         var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
         _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var newQuantity = 450m;
         var command = new UpdateRecipeCommand(
@@ -182,7 +187,7 @@ public class UpdateRecipeCommandHandlerTests
             Instructions: null,
             Ingredients: new List<UpdateIngredientDto>
             {
-                new UpdateIngredientDto(ingredientId, null, newQuantity, null)
+                new UpdateIngredientDto(originalIngredient.Id, null, newQuantity, null)
             },
             PreparationTime: null,
             CookingTime: null,
@@ -194,8 +199,14 @@ public class UpdateRecipeCommandHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        var updated = recipe.Ingredients.First(i => i.Id == ingredientId);
-        Assert.Equal(newQuantity, updated.Quantity);
+        Assert.Equal(originalIngredient.Quantity, recipe.Ingredients.First(i => i.Id == originalIngredient.Id).Quantity);
+        Assert.Equal(originalIngredient.Name, recipe.Ingredients.First(i => i.Id == originalIngredient.Id).Name);
+        Assert.Equal(newQuantity, recipe.Ingredients.First(i => i.Id == originalIngredient.Id).Quantity);
+        Assert.Equal(DateTime.UtcNow, recipe.UpdatedAt, TimeSpan.FromSeconds(1));
+        Assert.Equal(originalIngredient.Id, recipe.Ingredients.First(i => i.Id == originalIngredient.Id).Id);
+        Assert.NotEqual(originalIngredientCount, result.Value.Ingredients.Count());
+        _contextMock.Verify(i => i.Ingredients.Add(It.IsAny<Ingredient>()), Times.Never);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.IsAny<IEnumerable<Ingredient>>()), Times.Once);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -209,15 +220,15 @@ public class UpdateRecipeCommandHandlerTests
 
         var originalCount = recipe.Ingredients.Count;
 
-        var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var recipeDbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Recipes).Returns(recipeDbSet.Object);
         _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var incoming = recipe.Ingredients
             .Select(i => new UpdateIngredientDto(i.Id, null, null, null))
@@ -241,6 +252,7 @@ public class UpdateRecipeCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(originalCount + 1, recipe.Ingredients.Count);
+        Assert.Equal(DateTime.UtcNow, recipe.UpdatedAt, TimeSpan.FromSeconds(1));
         var added = recipe.Ingredients.FirstOrDefault(i => i.Name == "New Ingredient" && i.Quantity == 5m);
         Assert.NotNull(added);
         Assert.NotEqual(Guid.Empty, added!.Id);
@@ -256,14 +268,15 @@ public class UpdateRecipeCommandHandlerTests
         var recipe = RecipeBuilder.CreateChocolateCakeRecipe(recipeId, user.Id, user);
 
         var ing = recipe.Ingredients.First();
-        var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var recipeDbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Recipes).Returns(recipeDbSet.Object);
         _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
 
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -288,7 +301,6 @@ public class UpdateRecipeCommandHandlerTests
         Assert.Equal("Renamed", updated.Name);
         Assert.Equal("tbsp", updated.Unit);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        // also ensure response contains updated values
         Assert.Contains(result.Value.Ingredients, d => d.Name == "Renamed" && d.Unit == "tbsp");
     }
 
@@ -306,10 +318,10 @@ public class UpdateRecipeCommandHandlerTests
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -345,10 +357,10 @@ public class UpdateRecipeCommandHandlerTests
         var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -369,6 +381,8 @@ public class UpdateRecipeCommandHandlerTests
         Assert.Equal("Brand New Title", recipe.Title);
         Assert.Equal(10, recipe.Servings);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _contextMock.Verify(i => i.Ingredients.Add(It.IsAny<Ingredient>()), Times.Never);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.IsAny<List<Ingredient>>()), Times.Never);
     }
 
     [Fact]
@@ -379,15 +393,15 @@ public class UpdateRecipeCommandHandlerTests
         var user = UserBuilder.CreateDefault();
         var recipe = RecipeBuilder.CreateChocolateCakeRecipe(recipeId, user.Id, user);
 
-        var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var recipeDbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Recipes).Returns(recipeDbSet.Object);
         _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -406,7 +420,10 @@ public class UpdateRecipeCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Empty(recipe.Ingredients);
+        Assert.Empty(result.Value.Ingredients);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.IsAny<List<Ingredient>>()), Times.Once);
+        _contextMock.Verify(i => i.Ingredients.Add(It.IsAny<Ingredient>()), Times.Never);
     }
 
     [Fact]
@@ -448,15 +465,15 @@ public class UpdateRecipeCommandHandlerTests
         var keepId = recipe.Ingredients.First().Id;
         var removeId = recipe.Ingredients.Skip(1).First().Id;
 
-        var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var recipeDbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
         var ingredientsDbSet = MockDbSetBuilder.CreateMockDbSetFromList(recipe.Ingredients);
+        _contextMock.Setup(c => c.Recipes).Returns(recipeDbSet.Object);
         _contextMock.Setup(c => c.Ingredients).Returns(ingredientsDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -478,7 +495,11 @@ public class UpdateRecipeCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.DoesNotContain(recipe.Ingredients, i => i.Id == removeId);
+        Assert.DoesNotContain(result.Value.Ingredients, i => i.Id == removeId);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.Is<List<Ingredient>>(ings => ings.Any(i => i.Id == removeId))), Times.Once);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _dateTimeProviderMock.VerifyGet(d => d.UtcNow, Times.Once);
+        _authorizationServiceMock.Verify(a => a.EnsureOwner(recipeId), Times.Once);
     }
 
     [Fact]
@@ -491,12 +512,12 @@ public class UpdateRecipeCommandHandlerTests
 
         var unknownId = Guid.NewGuid();
 
-        var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var recipeDbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
+        _contextMock.Setup(c => c.Recipes).Returns(recipeDbSet.Object);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -518,6 +539,12 @@ public class UpdateRecipeCommandHandlerTests
         // Assert
         Assert.True(result.IsFailure);
         Assert.Equal("Recipe.InvalidIngredient", result.Error.Code);
+        _dateTimeProviderMock.VerifyGet(d => d.UtcNow, Times.Never);
+        _authorizationServiceMock.Verify(a => a.EnsureOwner(recipeId), Times.Once);
+        _contextMock.Verify(i => i.Ingredients.Add(It.IsAny<Ingredient>()), Times.Never);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.IsAny<List<Ingredient>>()), Times.Never);
+        _contextMock.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _contextMock.Verify(r => r.Recipes.Update(It.IsAny<Recipe>()), Times.Never);
     }
 
     [Fact]
@@ -532,9 +559,9 @@ public class UpdateRecipeCommandHandlerTests
         _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
 
         // user is NOT the owner
-        _userContextMock.Setup(uc => uc.UserId).Returns(Guid.NewGuid());
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Failure(AuthorizationErrors.Unauthorized()));
 
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -552,7 +579,12 @@ public class UpdateRecipeCommandHandlerTests
 
         // Assert
         Assert.True(result.IsFailure);
-        Assert.Equal("Recipe.Unauthorised", result.Error.Code);
+        Assert.Equal("Authorization.Unauthorized", result.Error.Code);
+        _authorizationServiceMock.Verify(a => a.EnsureOwner(recipeId), Times.Once);
+        _contextMock.Verify(i => i.Ingredients.Add(It.IsAny<Ingredient>()), Times.Never);
+        _contextMock.Verify(i => i.Ingredients.RemoveRange(It.IsAny<List<Ingredient>>()), Times.Never);
+        _contextMock.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _dateTimeProviderMock.VerifyGet(d => d.UtcNow, Times.Never);
     }
 
     [Fact]
@@ -566,13 +598,13 @@ public class UpdateRecipeCommandHandlerTests
         recipe.Instructions = new List<string> { "Step A" };
         recipe.CreatedByUserId = user.Id;
 
-        var dbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
-        _contextMock.Setup(c => c.Recipes).Returns(dbSet.Object);
+        var recipeDbSet = MockDbSetBuilder.CreateMockDbSetFromList(new List<Recipe> { recipe });
+        _contextMock.Setup(c => c.Recipes).Returns(recipeDbSet.Object);
         _contextMock.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        _dateTimeProviderMock.SetupGet(d => d.UtcNow).Returns(DateTime.UtcNow);
+        _authorizationServiceMock.Setup(a => a.EnsureOwner(recipeId)).Returns(Result.Success());
 
-        _userContextMock.Setup(uc => uc.UserId).Returns(user.Id);
-
-        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _userContextMock.Object);
+        var handler = new UpdateRecipeCommandHandler(_contextMock.Object, _authorizationServiceMock.Object, _dateTimeProviderMock.Object);
 
         var command = new UpdateRecipeCommand(
             RecipeId: recipeId,
@@ -591,6 +623,8 @@ public class UpdateRecipeCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Contains("Step B", result.Value.Instructions);
+        Assert.Equal(recipe.Instructions, result.Value.Instructions);
+        _authorizationServiceMock.Verify(a => a.EnsureOwner(recipeId), Times.Once);
         _contextMock.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

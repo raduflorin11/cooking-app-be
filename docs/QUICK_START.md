@@ -113,14 +113,15 @@ dotnet clean && dotnet build
 src/
 ├── Domain/          # Entities (User, Recipe, Ingredient)
 ├── Application/     # CQRS handlers, validators, behaviours
-├── Infrastructure/  # Database, Auth, EF Core
+├── Infrastructure/  # Database, Auth, Authorization, EF Core
 ├── SharedKernel/    # Result pattern, Error types
 └── Functions/       # Azure Functions API ✅
 
 tests/
-├── Domain.Tests/
-├── Application.Tests/
-└── Infrastructure.Tests/
+├── Domain.Tests/          # 8 tests
+├── Application.Tests/     # 57 tests
+├── Infrastructure.Tests/  # 34 tests
+└── Functions.Tests/       # 51 tests
 ```
 
 ---
@@ -172,9 +173,10 @@ dotnet build
 | Password Hashing | ✅ Complete (PBKDF2-SHA512) |
 | JWT Tokens | ✅ Complete |
 | User Context | ✅ Complete |
+| Authorization | ✅ Complete (owner-based) |
 | Database | ✅ Complete (LocalDB) |
 | EF Core Config | ✅ Complete |
-| Unit Tests | ✅ 32/32 Passing |
+| Unit Tests | ✅ 34/34 Passing |
 | Dependency Injection | ✅ Complete |
 
 ---
@@ -188,13 +190,14 @@ dotnet build
 
 ---
 
-## 🎯 Next Phase: Application Layer
+## 🎯 Current Status: Phase Two Complete
 
-Once comfortable with this setup:
-1. Review `Application/Abstractions/` interfaces
-2. Create application services/commands
-3. Add Application.Tests
-4. Implement business logic
+All CRUD endpoints for Users and Recipes are implemented with:
+1. CQRS pattern (commands + queries)
+2. FluentValidation pipeline
+3. Logging pipeline behaviour
+4. Resource-based authorization (owner checks)
+5. 150 total tests across all layers
 
 ---
 

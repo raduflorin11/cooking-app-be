@@ -22,14 +22,16 @@
 **Key Features:**
 - ✅ Azure Functions Isolated Worker (HTTP-triggered)
 - ✅ User authentication with JWT tokens
-- ✅ Recipe management with ingredients
+- ✅ Full recipe CRUD (Create, Read, Update, Delete)
 - ✅ Secure password hashing (PBKDF2-SHA512)
 - ✅ OpenAPI/Swagger documentation
-- ✅ JWT authentication middleware
-- ✅ Comprehensive unit test coverage
+- ✅ JWT authentication middleware with `[RequireAuth]` attribute
+- ✅ Resource-based authorization (`IAuthorizationService`)
+- ✅ CQRS pattern with FluentValidation pipeline behaviours
+- ✅ Comprehensive unit test coverage (150 tests)
 - ✅ Clean architecture pattern
 
-**Status:** Phase One Complete ✅
+**Status:** Phase Two Complete ✅
 
 ---
 
@@ -67,7 +69,7 @@
 ### Middleware Pipeline (Functions Layer)
 
 ```
-Request → JwtAuthentication → RequestContextLogging → ExceptionHandling → Function
+Request → JwtAuthentication ([RequireAuth] check) → RequestContextLogging → ExceptionHandling → Function
 ```
 
 ### SOLID Principles Applied
@@ -94,6 +96,7 @@ cooking-app-be/
 │   ├── Application/                     # Business logic (CQRS)
 │   │   ├── Abstractions/
 │   │   │   ├── Authentication/
+│   │   │   ├── Authorization/          # IAuthorizationService
 │   │   │   ├── Data/
 │   │   │   ├── Messaging/              # ICommand, IQuery handlers
 │   │   │   └── Behaviours/             # Validation, Logging
@@ -102,16 +105,34 @@ cooking-app-be/
 │   │   │   ├── Login/
 │   │   │   └── GetById/
 │   │   ├── Recipes/
-│   │   │   └── Create/
+│   │   │   ├── Create/
+│   │   │   ├── GetById/
+│   │   │   ├── GetAll/
+│   │   │   ├── GetForUser/
+│   │   │   ├── Update/
+│   │   │   └── Delete/
 │   │   └── Common/
+│   │       ├── Recipes/                # RecipeResponse, RecipeErrors
+│   │       ├── Users/                  # UserResponse, UserErrors
+│   │       ├── Ingredient/             # IngredientDto
+│   │       └── Authorization/          # AuthorizationErrors
 │   │
 │   ├── Infrastructure/                  # External services & database
 │   │   ├── Authentication/
 │   │   │   ├── PasswordHasher.cs
 │   │   │   ├── TokenProvider.cs
-│   │   │   └── UserContext.cs
+│   │   │   ├── UserContext.cs
+│   │   │   ├── ClaimsPrincipalExtensions.cs
+│   │   │   └── UserContextUnavailableException.cs
+│   │   ├── Authorization/
+│   │   │   └── AuthorizationService.cs
+│   │   ├── Time/
+│   │   │   └── DateTimeProvider.cs
 │   │   ├── Database/
-│   │   │   └── ApplicationDbContext.cs
+│   │   │   ├── ApplicationDbContext.cs
+│   │   │   ├── Migrations/
+│   │   │   └── Factories/
+│   │   │       └── ApplicationDbContextFactory.cs
 │   │   └── Configurations/
 │   │
 │   ├── Functions/                       # Azure Functions API
@@ -120,29 +141,43 @@ cooking-app-be/
 │   │   │   │   ├── Register.cs
 │   │   │   │   ├── Login.cs
 │   │   │   │   └── GetById.cs
-│   │   │   └── Recipes/
-│   │   │       └── CreateRecipe.cs
+│   │   │   ├── Recipes/
+│   │   │   │   ├── Create.cs
+│   │   │   │   ├── GetById.cs
+│   │   │   │   ├── GetAll.cs
+│   │   │   │   ├── GetForUser.cs
+│   │   │   │   ├── Update.cs
+│   │   │   │   └── Delete.cs
+│   │   │   └── OpenApiEndpoints.cs
+│   │   ├── Attributes/
+│   │   │   └── RequireAuthAttribute.cs
+│   │   ├── Extensions/
+│   │   │   └── MiddlewareExtensions.cs
 │   │   ├── Middleware/
 │   │   │   ├── JwtAuthenticationMiddleware.cs
 │   │   │   ├── RequestContextLoggingMiddleware.cs
 │   │   │   └── ExceptionHandlingMiddleware.cs
 │   │   └── Infrastructure/
 │   │       ├── CustomResults.cs
+│   │       ├── GlobalExceptionHandler.cs
+│   │       ├── ProtectedFunctionsScanner.cs
 │   │       └── OpenApiConfigurationOptions.cs
 │   │
 │   └── SharedKernel/
 │       ├── Result.cs
 │       ├── Error.cs
+│       ├── ErrorType.cs
+│       ├── ValidationError.cs
 │       └── IDateTimeProvider.cs
 │
 ├── tests/
-│   ├── Domain.Tests/
-│   ├── Application.Tests/
-│   └── Infrastructure.Tests/
+│   ├── Domain.Tests/                    # 8 tests
+│   ├── Application.Tests/              # 57 tests
+│   ├── Infrastructure.Tests/           # 34 tests
+│   └── Functions.Tests/                # 51 tests
 │
 ├── docs/
 │   ├── ARCHITECTURE.md                  # This file
-│   ├── FUNCTIONS_LAYER.md               # API layer details
 │   ├── APPLICATION_LAYER.md             # Business logic details
 │   ├── DOMAIN_LAYER.md                  # Entity details
 │   ├── INFRASTRUCTURE_LAYER.md          # Database & auth details
@@ -168,6 +203,11 @@ cooking-app-be/
 | Method | Route | Auth | Description |
 |--------|-------|------|-------------|
 | POST | `/api/recipes` | ✅ | Create a new recipe |
+| GET | `/api/recipes` | ✅ | Get all recipes |
+| GET | `/api/recipes/{id}` | ✅ | Get recipe by ID (owner only) |
+| PATCH | `/api/recipes/{id}` | ✅ | Update recipe (partial, owner only) |
+| DELETE | `/api/recipes/{id}` | ✅ | Delete recipe (owner only) |
+| GET | `/api/users/{id}/recipes` | ✅ | Get all recipes for a user (owner only) |
 
 ### Documentation
 
@@ -175,46 +215,6 @@ cooking-app-be/
 |--------|-------|-------------|
 | GET | `/api/swagger/ui` | Swagger UI |
 | GET | `/api/scalar` | Scalar UI (alternative) |
-
----
-│   │   │   ├── ApplicationDbContext.cs
-│   │   │   ├── Migrations/
-│   │   │   └── Factories/
-│   │   │       └── ApplicationDbContextFactory.cs
-│   │   ├── Configurations/              # EF Core entity configs
-│   │   │   ├── Users/
-│   │   │   ├── Recipes/
-│   │   │   └── Ingredients/
-│   │   ├── DependencyInjection.cs
-│   │   ├── AssemblyInfo.cs              # InternalsVisibleTo
-│   │   └── Infrastructure.csproj
-│   │
-│   ├── SharedKernel/                    # Shared abstractions
-│   │   ├── IDateTimeProvider.cs
-│   │   └── SharedKernel.csproj
-│   │
-│   └── Functions/                       # Azure Functions (API layer)
-│       ├── Program.cs
-│       └── Functions.csproj
-│
-├── tests/
-│   ├── Domain.Tests/
-│   ├── Application.Tests/
-│   └── Infrastructure.Tests/            # 32 comprehensive unit tests ✅
-│       ├── Authentication/
-│       │   ├── PasswordHasherTests.cs
-│       │   ├── TokenProviderTests.cs
-│       │   ├── UserContextTests.cs
-│       │   └── ClaimsPrincipalExtensionsTests.cs
-│       └── Time/
-│           └── DateTimeProviderTests.cs
-│
-├── appsettings.json
-├── appsettings.Development.json
-├── local.settings.json
-├── .gitignore
-└── README.md
-```
 
 ---
 
@@ -234,13 +234,14 @@ cooking-app-be/
 ### Testing
 - **xUnit** - Modern test framework
 - **Moq** - Mocking library
-- **32 Unit Tests** - Full infrastructure coverage
+- **150 Unit Tests** - Full coverage across all layers
 
 ### Project Structure
 - **Clean Architecture** - Layered separation of concerns
-- **Dependency Injection** - Built-in .NET DI container
-- **Repository Pattern** - (Planned for future)
-- **CQRS** - (Planned for future)
+- **Dependency Injection** - Built-in .NET DI container + Scrutor assembly scanning
+- **CQRS** - Command/Query separation with custom handler interfaces
+- **FluentValidation** - Pipeline validation behaviours
+- **Resource Authorization** - Owner-based access control
 
 ---
 

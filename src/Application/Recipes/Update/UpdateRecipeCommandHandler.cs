@@ -24,7 +24,7 @@ internal sealed class UpdateRecipeCommandHandler(IApplicationDbContext dbContext
             return Result.Failure<RecipeResponse>(RecipeErrors.NotFound(command.RecipeId));
         }
 
-        var authorizationResult = authorizationService.EnsureOwner(recipe.Id);
+        var authorizationResult = authorizationService.EnsureOwner(recipe.CreatedByUserId);
 
         if (authorizationResult.IsFailure)
         {

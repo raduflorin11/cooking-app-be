@@ -8,6 +8,6 @@ public sealed class Ingredient
     public string Unit { get; set; } = null!;
 
     // Foreign Key
-    public Guid? RecipeId { get; set; }
+    public Guid RecipeId { get; set; }
     public Recipe? Recipe { get; set; } 
 }

@@ -8,7 +8,7 @@ public class IngredientBuilder
     private string _name = "Default Ingredient";
     private decimal _quantity = 100;
     private string _unit = "grams";
-    private Guid? _recipeId;
+    private Guid _recipeId;
 
 
     public IngredientBuilder WithId(Guid id) { _id = id; return this; }
@@ -19,7 +19,7 @@ public class IngredientBuilder
 
     public IngredientBuilder WithUnit(string unit) { _unit = unit; return this; }
 
-    public IngredientBuilder WithRecipeId(Guid? recipeId) { _recipeId = recipeId; return this; }
+    public IngredientBuilder WithRecipeId(Guid recipeId) { _recipeId = recipeId; return this; }
 
     public Ingredient Build()
     {

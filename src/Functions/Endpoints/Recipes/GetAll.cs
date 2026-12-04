@@ -19,7 +19,7 @@ public sealed class GetAll(IQueryHandler<GetAllRecipesQuery, List<RecipeResponse
     [OpenApiResponseWithBody(statusCode:HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(List<RecipeResponse>), Description = "The list of recipes")]
     [OpenApiResponseWithBody(statusCode:HttpStatusCode.Unauthorized, contentType: "application/json", bodyType: typeof(ProblemDetails), Description = "Unauthorised = missing or invalid token")]
     public async Task<IActionResult> ExecuteAsync(
-        [HttpTrigger(AuthorizationLevel.User, "get", Route = "recipes")]
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "recipes")]
         HttpRequest req,
         CancellationToken cancellationToken)
     {
